@@ -39,10 +39,7 @@ $groups = [
         ['meta_description', 'textarea', 'Search engine description', 'About 150 characters. Shown under your site name on Google.'],
         ['tagline', 'text', 'Tagline', ''],
     ],
-    'SEO & Google' => [
-        ['ga_id', 'text', 'Google Analytics Measurement ID', 'From Google Analytics → Admin → Data streams → your website, e.g. G-AB12CD34EF. Your own visits while logged in to the dashboard are not counted.'],
-        ['google_verification', 'text', 'Google Search Console verification', 'In Search Console choose "HTML tag" and paste the whole tag or just the code here.'],
-        ['bing_verification', 'text', 'Bing Webmaster verification', 'Optional. Paste the msvalidate.01 tag or code.'],
+    'Search engine titles & share image' => [
         ['og_image', 'image', 'Default share image', 'Shown when a page is shared on WhatsApp, Facebook or X and has no photo of its own. Use a landscape photo, 1200×630 px works best.'],
         ['seo_title_home', 'text', 'Home page title on Google', 'Leave empty for: Kenya Safaris & Tours from Nairobi | SkyTydes Safaris'],
         ['seo_title_tours', 'text', 'Tours page title on Google', 'Leave empty for: Kenya Safari Packages & Tours | SkyTydes Safaris'],

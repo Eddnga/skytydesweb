@@ -45,9 +45,22 @@ function icon(string $name, int $size = 20): string
     return '<svg class="ic" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($p[$name] ?? '') . '</svg>';
 }
 
+/** Technical area (super admin): pages and their tabs. */
+const TECH_PAGES = [
+    'overview' => ['tech.php', 'Overview', 'pulse'],
+    'health' => ['health.php', 'Site health', 'pulse'],
+    'backups' => ['backups.php', 'Backups', 'shield'],
+    'mail' => ['mail-server.php', 'Mail server', 'send'],
+    'tracking' => ['tracking.php', 'Analytics & search', 'chart'],
+    'database' => ['database.php', 'Database', 'db'],
+    'sections' => ['sections.php', 'Content sections', 'plus'],
+];
+
 function admin_header(string $title, string $active = ''): void
 {
     $u = current_user();
+    $techTab = str_starts_with($active, 'tech:') ? substr($active, 5) : null;
+    if ($techTab !== null) $active = 'technical';
     $pending = (int) val("SELECT COUNT(*) FROM reviews WHERE status = 'pending'");
     $newLeads = (int) val("SELECT COUNT(*) FROM leads WHERE status = 'new'");
     $nav = [
@@ -85,12 +98,9 @@ function admin_header(string $title, string $active = ''): void
     if (is_admin($u)) $nav[] = ['settings.php', 'Site settings', 'cog', 'settings'];
     if (is_admin($u)) $nav[] = ['activity.php', 'Activity log', 'log', 'activity'];
     if (is_super($u)) {
-        $nav[] = ['users.php', 'Users', 'users', 'users'];
         $nav[] = ['insights.php', 'Visitor insights', 'chart', 'insights'];
-        $nav[] = ['health.php', 'Site health', 'pulse', 'health'];
-        $nav[] = ['database.php', 'Database', 'db', 'database'];
-        $nav[] = ['backups.php', 'Backups', 'shield', 'backups'];
-        $nav[] = ['sections.php', 'Content sections', 'plus', 'sections'];
+        $nav[] = ['users.php', 'Users', 'users', 'users'];
+        $nav[] = ['tech.php', 'Technical', 'cog', 'technical', tech_alerts()];
     }
     header('Cache-Control: no-store');
     ?><!doctype html>
@@ -130,6 +140,7 @@ function admin_header(string $title, string $active = ''): void
     </details>
   </header>
   <div class="content">
+  <?php if ($techTab !== null): ?><nav class="seg techtabs" aria-label="Technical"><?php foreach (TECH_PAGES as $k => $tp): ?><a href="<?= url('admin/' . $tp[0]) ?>" class="<?= $k === $techTab ? 'on' : '' ?>"><?= h($tp[1]) ?></a><?php endforeach; ?></nav><?php endif; ?>
   <?php if ($m = flash('ok')): ?><div class="notice ok"><?= h($m) ?></div><?php endif; ?>
   <?php if ($m = flash('error')): ?><div class="notice error"><?= h($m) ?></div><?php endif; ?>
 <?php

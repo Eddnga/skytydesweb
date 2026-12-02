@@ -61,7 +61,7 @@ $ageH = $last ? (time() - $last) / 3600 : null;
 $err = (string) setting('backup_last_error');
 $uploadsSize = 0;
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(ROOT . '/uploads', FilesystemIterator::SKIP_DOTS)) as $f) if ($f->isFile()) $uploadsSize += $f->getSize();
-admin_header('Backups', 'backups');
+admin_header('Backups', 'tech:backups');
 ?>
 <div class="cols backups">
 <section class="card">

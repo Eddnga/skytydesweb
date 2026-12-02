@@ -19,30 +19,6 @@ if (is_post()) {
     csrf_check();
     $do = input('do');
 
-    if ($do === 'server') {
-        $host = strtolower(trim(input('smtp_host')));
-        $port = (int) input('smtp_port');
-        $secure = in_array(input('smtp_secure'), ['ssl', 'tls'], true) ? input('smtp_secure') : 'ssl';
-        $from = strtolower(trim(input('mail_from_email')));
-        $reply = strtolower(trim(input('mail_reply_to')));
-        if ($host !== '' && !preg_match('/^[a-z0-9.-]+$/', $host)) flash('error', 'The mail server name looks wrong (e.g. mail.skytydessafaris.com).');
-        elseif ($from !== '' && !filter_var($from, FILTER_VALIDATE_EMAIL)) flash('error', 'The "send from" address is not a valid email.');
-        elseif ($reply !== '' && !filter_var($reply, FILTER_VALIDATE_EMAIL)) flash('error', 'The reply-to address is not a valid email.');
-        else {
-            set_setting('smtp_host', $host);
-            set_setting('smtp_port', (string) ($port > 0 && $port < 65536 ? $port : ($secure === 'ssl' ? 465 : 587)));
-            set_setting('smtp_secure', $secure);
-            set_setting('smtp_user', mb_substr(trim(input('smtp_user')), 0, 190));
-            $pass = (string) ($_POST['smtp_pass'] ?? '');
-            if ($pass !== '') set_setting('smtp_pass', encrypt_secret($pass));
-            set_setting('mail_from_email', $from);
-            set_setting('mail_from_name', mb_substr(trim(input('mail_from_name')), 0, 80));
-            set_setting('mail_reply_to', $reply);
-            audit('update', 'settings', null, ['changed' => ['mail server' . ($pass !== '' ? ' (password changed)' : '')]]);
-            flash('ok', 'Mail server saved. Send yourself a test email to check it works.');
-        }
-    }
-
     if ($do === 'template') {
         foreach (['subject' => 200, 'preheader' => 200, 'heading' => 160, 'cta_label' => 60, 'wa_text' => 400, 'contacts' => 1000, 'signoff' => 300] as $k => $max) {
             set_setting($T . '_' . $k, mb_substr(trim(input('f_' . $k)), 0, $max));
@@ -134,7 +110,7 @@ admin_header('Emails', 'email');
       <?= csrf_field() ?><input type="hidden" name="do" value="test">
       <label>Send the <?= h(mb_strtolower($TPLS[$T]['label'])) ?><?= $T === 'enquiry' ? ' (with sample trip details)' : '' ?> to<input type="email" name="test_to" value="<?= h($me['email']) ?>" required></label>
       <button class="btn" <?= $ready ? '' : 'disabled' ?>><?= icon('send', 18) ?> Send test email</button>
-      <?php if (!$ready): ?><p class="hint">Set up the mail server below first.</p><?php endif; ?>
+      <?php if (!$ready): ?><p class="hint">The mail server has to be set up first (Technical → Mail server, super admin).</p><?php endif; ?>
     </form>
   </section>
 
@@ -148,24 +124,8 @@ admin_header('Emails', 'email');
 
   <section class="card">
     <div class="card-head"><h2>Mail server</h2></div>
-    <p class="muted small">Use the mailbox you created in MyPanel → <b>Emails</b> (for example info@skytydessafaris.com). The server name and port are in that mailbox's <b>email client / SMTP settings</b>.</p>
-    <form method="post" class="form" autocomplete="off" action="<?= url($self) ?>">
-      <?= csrf_field() ?><input type="hidden" name="do" value="server">
-      <label>Mail server (SMTP host)<input name="smtp_host" value="<?= h(setting('smtp_host')) ?>" placeholder="e.g. mail.skytydessafaris.com"></label>
-      <div class="grid2">
-        <label>Security<select name="smtp_secure"><option value="ssl" <?= setting('smtp_secure') !== 'tls' ? 'selected' : '' ?>>SSL (port 465)</option><option value="tls" <?= setting('smtp_secure') === 'tls' ? 'selected' : '' ?>>STARTTLS (port 587)</option></select></label>
-        <label>Port<input name="smtp_port" inputmode="numeric" value="<?= h(setting('smtp_port') ?: '465') ?>"></label>
-      </div>
-      <label>Username <span class="opt">(usually the full email address)</span><input name="smtp_user" value="<?= h(setting('smtp_user')) ?>" placeholder="info@skytydessafaris.com" autocomplete="off"></label>
-      <label>Password<input type="password" name="smtp_pass" placeholder="<?= setting('smtp_pass') !== '' ? '•••••••• saved — leave empty to keep' : 'Mailbox password' ?>" autocomplete="new-password"></label>
-      <div class="grid2">
-        <label>Send from (email)<input name="mail_from_email" value="<?= h(setting('mail_from_email')) ?>" placeholder="info@skytydessafaris.com"></label>
-        <label>Send from (name)<input name="mail_from_name" value="<?= h(setting('mail_from_name') ?: 'SkyTydes Safaris') ?>"></label>
-      </div>
-      <label>Replies go to <span class="opt">(optional)</span><input name="mail_reply_to" value="<?= h(setting('mail_reply_to')) ?>" placeholder="Same as send-from"></label>
-      <button class="btn"><?= icon('check', 18) ?> Save mail server</button>
-      <p class="hint">The password is stored encrypted. "Send from" should be the same mailbox you log in with, so emails don't land in spam.</p>
-    </form>
+    <p class="<?= $ready ? '' : 'danger-text' ?>"><?= $ready ? 'Connected — sending from <b>' . h((string) setting('mail_from_email')) . '</b>.' : 'Not set up yet, so emails cannot be sent.' ?></p>
+    <p class="muted small"><?= is_super($me) ? 'Change it in <a href="' . url('admin/mail-server.php') . '">Technical → Mail server</a>.' : 'The super admin sets this up in Technical → Mail server.' ?></p>
   </section>
 </div>
 </div>

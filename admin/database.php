@@ -73,7 +73,7 @@ foreach (custom_types() as $ct) $labels['cx_' . $ct['slug']] = $ct['label'] . ' 
 $server = $sqlite ? 'SQLite ' . val('SELECT sqlite_version()') : (string) val('SELECT VERSION()');
 $dbName = $sqlite ? basename((string) ($CONFIG['db']['sqlite'] ?? '')) : (string) val('SELECT DATABASE()');
 
-admin_header('Database', 'database');
+admin_header('Database', 'tech:database');
 ?>
 <div class="stats">
   <div class="stat card"><?= icon('db', 22) ?><b><?= h($dbName) ?></b><span><?= h($server) ?></span></div>

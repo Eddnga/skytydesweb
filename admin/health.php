@@ -151,7 +151,7 @@ foreach ($checks as $c) $score[$c[1]]++;
 $groups = [];
 foreach ($checks as $c) $groups[$c[0]][] = $c;
 
-admin_header('Site health', 'health');
+admin_header('Site health', 'tech:health');
 ?>
 <div class="health-sum card">
   <div><b class="ok-n"><?= $score['ok'] ?></b><span>All good</span></div>

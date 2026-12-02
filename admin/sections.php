@@ -153,7 +153,7 @@ function field_row(string $p, array $f = [], bool $existing = false): void
   </div>
 <?php }
 
-admin_header('Content sections', 'sections');
+admin_header('Content sections', 'tech:sections');
 ?>
 <p class="muted">Add new kinds of content to the website without a developer — for example <b>Lodges</b>, <b>Vehicles</b>, <b>Park fees</b> or <b>Partners</b>. Each section gets its own page in the dashboard, and (if you choose) public pages on the website.</p>
 <div class="toolbar"><span></span><button type="button" class="btn" data-modal-open="addModal"><?= icon('plus', 18) ?> New section</button></div>
