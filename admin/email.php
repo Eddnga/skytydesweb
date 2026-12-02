@@ -5,7 +5,7 @@ $me = require_role('admin');
 $TPLS = email_templates();
 $T = array_key_exists(input('t'), $TPLS) ? input('t') : 'welcome';
 $self = 'admin/email.php?t=' . $T;
-$render = fn(string $to, string $name) => render_email($T, $to, $name, $T === 'enquiry' ? sample_enquiry() : []);
+$render = fn(string $to, string $name) => render_email($T, $to, $name, $T === 'enquiry' ? sample_enquiry() : (in_array($T, ['quote_send', 'invoice_send'], true) ? ['number' => ($T === 'quote_send' ? 'Q' : 'INV') . '-' . date('Y') . '-0001', 'item' => '5-day Mara & Naivasha safari', 'total' => 'USD 4,250.00', 'button_url' => abs_url(''), 'button_label' => $T === 'quote_send' ? 'View your quotation' : 'View your invoice'] : []));
 
 // ---------- preview of the welcome email (opens in a new tab) ----------
 if (input('preview') === '1') {

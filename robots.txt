@@ -8,6 +8,7 @@ Disallow: /install/
 Disallow: /wa.php
 Disallow: /subscribe.php
 Disallow: /unsubscribe.php
+Disallow: /view.php
 Disallow: /*?write=
 
 # AI assistants and answer engines (explicitly allowed)
@@ -29,5 +30,6 @@ Disallow: /install/
 Disallow: /wa.php
 Disallow: /subscribe.php
 Disallow: /unsubscribe.php
+Disallow: /view.php
 
 Sitemap: https://skytydessafaris.com/sitemap.xml

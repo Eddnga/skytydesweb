@@ -7,6 +7,7 @@ $all = entities();
 $type = input('type');
 if (!isset($all[$type])) redirect('admin/');
 $E = $all[$type];
+if (!empty($E['admin_only'])) $user = require_role('admin');
 $T = $E['table'];
 $action = input('action', 'list');
 $id = (int) input('id', '0');
@@ -24,6 +25,7 @@ if (is_post()) {
     csrf_check();
 
     if ($action === 'delete' && $id) {
+        require_delete($self);
         $rec = row("SELECT * FROM $T WHERE id = ?", [$id]);
         if ($rec) {
             foreach ($E['fields'] as $f) {
@@ -395,7 +397,7 @@ admin_header($E['label'], $type);
       <td class="right nowrap">
         <a class="ib" title="Edit" href="<?= url($self . '&action=edit&id=' . $r['id']) ?>"><?= icon('edit', 18) ?></a>
         <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="ib" title="Show / hide"><?= icon('eye', 18) ?></button></form>
-        <form method="post" class="inline" data-confirm="Delete this <?= h($E['one']) ?>? This cannot be undone."><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="ib danger" title="Delete"><?= icon('trash', 18) ?></button></form>
+        <?php if (can_delete()): ?><form method="post" class="inline" data-confirm="Delete this <?= h($E['one']) ?>? This cannot be undone."><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="ib danger" title="Delete"><?= icon('trash', 18) ?></button></form><?php endif; ?>
       </td>
     </tr>
   <?php endforeach; ?>

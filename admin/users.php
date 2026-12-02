@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/_init.php';
-$me = require_role('admin');
+$me = require_role('superadmin'); // adding and managing users is for the super admin only
 
 $super = is_super($me);
 $allowedRoles = $super ? ['editor', 'admin', 'superadmin'] : ['editor', 'admin'];
@@ -61,7 +61,7 @@ $list = rows('SELECT * FROM users ORDER BY name');
 admin_header('Users', 'users');
 ?>
 <div class="toolbar"><span></span><button type="button" class="btn" data-modal-open="addModal"><?= icon('plus', 18) ?> Add user</button></div>
-<p class="muted"><strong>Super admin</strong> sees everything, including visitor insights, site health and database tools. <strong>Admins</strong> manage content, users and the activity log. <strong>Editors</strong> manage content, reviews and leads only.</p>
+<p class="muted"><strong>Super admin</strong> sees everything, including visitor insights, site health and database tools. Only the super admin can add or remove users and delete anything. <strong>Admins</strong> add and edit content, bookings, quotes and invoices, and see the activity log. <strong>Editors</strong> add and edit content, reviews and leads.</p>
 <div class="card table-wrap">
 <table class="table">
   <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last login</th><th>Status</th><th class="right">Actions</th></tr></thead>

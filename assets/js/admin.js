@@ -261,3 +261,21 @@
   drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files); });
   refresh();
 })();
+
+// copy-to-clipboard buttons and clickable table rows
+document.addEventListener('click', function (e) {
+  var c = e.target.closest('[data-copy]');
+  if (c) {
+    var t = c.getAttribute('data-copy'), done = function () { var o = c.innerHTML; c.textContent = 'Copied ✓'; setTimeout(function () { c.innerHTML = o; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { window.prompt('Copy this link:', t); });
+    else window.prompt('Copy this link:', t);
+    return;
+  }
+  var r = e.target.closest('tr[data-href]');
+  if (r && !e.target.closest('a, button, input, select, textarea, label, form')) location.href = r.getAttribute('data-href');
+});
+// new booking: hide "new client" fields once an existing client is picked
+document.querySelectorAll('[data-client-pick]').forEach(function (s) {
+  var fs = s.form.querySelector('.newclient'); var sync = function () { if (fs) fs.hidden = s.value !== ''; };
+  s.addEventListener('change', sync); sync();
+});

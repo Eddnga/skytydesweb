@@ -6,6 +6,7 @@ $user = require_login();
 if (is_post()) {
     csrf_check();
     if (input('do') === 'delete' && ($id = (int) input('id'))) {
+        require_delete('admin/subscribers.php');
         $em = val('SELECT email FROM subscribers WHERE id = ?', [$id]);
         q('DELETE FROM subscribers WHERE id = ?', [$id]);
         audit('delete', 'subscribers', $id, ['name' => (string) $em, 'type' => 'subscriber']);
@@ -42,7 +43,7 @@ admin_header('Newsletter subscribers', 'subscribers');
 <table class="table"><thead><tr><th>Email</th><th>Name</th><th>Joined</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $s): ?>
   <tr><td data-l="Email"><?= h($s['email']) ?></td><td data-l="Name"><?= h($s['name']) ?></td><td data-l="Joined" class="muted small"><?= h(fdate($s['created_at'], 'j M Y')) ?></td>
-  <td class="right"><form method="post" class="inline" data-confirm="Remove this subscriber?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int) $s['id'] ?>"><button class="ib danger" title="Remove"><?= icon('trash', 18) ?></button></form></td></tr>
+  <td class="right"><?php if (can_delete()): ?><form method="post" class="inline" data-confirm="Remove this subscriber?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int) $s['id'] ?>"><button class="ib danger" title="Remove"><?= icon('trash', 18) ?></button></form><?php endif; ?></td></tr>
 <?php endforeach; ?>
 </tbody></table>
 <?php endif; ?>

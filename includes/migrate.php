@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const DB_VERSION = 8;
+const DB_VERSION = 9;
 
 /** Tables added in version 2 (offers, hosts, newsletter). */
 function schema_v2(): array
@@ -181,6 +181,66 @@ function upgrade_v8(): void
     }
 }
 
+/** Version 9: bookings, price list, quotations, invoices, payments and vouchers. */
+function schema_v9(): array
+{
+    $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $money = 'DECIMAL(12,2) NULL';
+    return [
+        "CREATE TABLE IF NOT EXISTS clients (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL, email VARCHAR(190) NULL, phone VARCHAR(40) NULL,
+            country VARCHAR(80) NULL, residency VARCHAR(20) NOT NULL DEFAULT 'non_resident', company VARCHAR(160) NULL, kra_pin VARCHAR(20) NULL, address TEXT NULL, notes TEXT NULL,
+            created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS hotels (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL, destination_id INT UNSIGNED NULL, kind VARCHAR(30) NULL,
+            meal_plan VARCHAR(60) NULL, email VARCHAR(190) NULL, phone VARCHAR(40) NULL, contact VARCHAR(120) NULL, notes TEXT NULL, active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS hotel_rates (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, hotel_id INT UNSIGNED NOT NULL, label VARCHAR(60) NOT NULL,
+            date_from DATE NOT NULL, date_to DATE NOT NULL, currency CHAR(3) NOT NULL DEFAULT 'USD', meal_plan VARCHAR(60) NULL,
+            res_pps $money, res_single $money, res_child $money, nr_pps $money, nr_single $money, nr_child $money) $t",
+        "CREATE TABLE IF NOT EXISTS transport (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL, kind VARCHAR(30) NULL, capacity INT NULL,
+            unit VARCHAR(30) NOT NULL DEFAULT 'day', currency CHAR(3) NOT NULL DEFAULT 'KES', rate $money, provider VARCHAR(160) NULL, email VARCHAR(190) NULL,
+            phone VARCHAR(40) NULL, notes TEXT NULL, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS extras (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL, destination_id INT UNSIGNED NULL, category VARCHAR(40) NULL,
+            unit VARCHAR(30) NOT NULL DEFAULT 'person_day', currency CHAR(3) NOT NULL DEFAULT 'USD', res_adult $money, res_child $money, nr_adult $money, nr_child $money,
+            notes TEXT NULL, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS bookings (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, ref VARCHAR(30) NOT NULL UNIQUE, client_id INT UNSIGNED NULL, lead_id INT UNSIGNED NULL,
+            title VARCHAR(200) NOT NULL, start_date DATE NULL, end_date DATE NULL, adults INT NOT NULL DEFAULT 2, children INT NOT NULL DEFAULT 0,
+            residency VARCHAR(20) NOT NULL DEFAULT 'non_resident', guests TEXT NULL, status VARCHAR(20) NOT NULL DEFAULT 'enquiry', notes TEXT NULL,
+            created_by INT UNSIGNED NULL, created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS billing_docs (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, type VARCHAR(10) NOT NULL, number VARCHAR(30) NOT NULL UNIQUE,
+            booking_id INT UNSIGNED NOT NULL, source_id INT UNSIGNED NULL, currency CHAR(3) NOT NULL DEFAULT 'KES', issue_date DATE NULL, due_date DATE NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'draft', markup DECIMAL(6,2) NOT NULL DEFAULT 0, discount $money, vat_mode VARCHAR(10) NOT NULL DEFAULT 'none',
+            vat_rate DECIMAL(5,2) NOT NULL DEFAULT 16, deposit_pct DECIMAL(5,2) NULL, subtotal $money, vat $money, total $money, cost $money,
+            etims_no VARCHAR(60) NULL, notes TEXT NULL, terms TEXT NULL, sent_at DATETIME NULL, accepted_at DATETIME NULL, created_by INT UNSIGNED NULL,
+            created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS billing_lines (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, doc_id INT UNSIGNED NOT NULL, sort INT NOT NULL DEFAULT 0,
+            kind VARCHAR(20) NOT NULL DEFAULT 'custom', ref_id INT UNSIGNED NULL, description VARCHAR(255) NOT NULL, detail TEXT NULL,
+            date_from DATE NULL, date_to DATE NULL, qty DECIMAL(10,2) NOT NULL DEFAULT 1, unit_price $money, total $money, cost $money) $t",
+        "CREATE TABLE IF NOT EXISTS payments (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, doc_id INT UNSIGNED NOT NULL, amount DECIMAL(12,2) NOT NULL, currency CHAR(3) NOT NULL,
+            method VARCHAR(30) NOT NULL, reference VARCHAR(80) NULL, paid_on DATE NOT NULL, note VARCHAR(255) NULL, receipt_no VARCHAR(30) NULL,
+            created_by INT UNSIGNED NULL, created_at DATETIME NULL) $t",
+        "CREATE TABLE IF NOT EXISTS vouchers (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, number VARCHAR(30) NOT NULL UNIQUE, booking_id INT UNSIGNED NOT NULL,
+            kind VARCHAR(10) NOT NULL DEFAULT 'supplier', supplier_kind VARCHAR(20) NULL, supplier_id INT UNSIGNED NULL, supplier_name VARCHAR(160) NULL,
+            supplier_contact VARCHAR(255) NULL, date_from DATE NULL, date_to DATE NULL, services TEXT NULL, notes TEXT NULL, status VARCHAR(20) NOT NULL DEFAULT 'issued',
+            created_by INT UNSIGNED NULL, created_at DATETIME NULL, updated_at DATETIME NULL) $t",
+    ];
+}
+function upgrade_v9(): void
+{
+    global $CONFIG;
+    $sqlite = ($CONFIG['db']['driver'] ?? 'mysql') === 'sqlite';
+    foreach (schema_v9() as $sql) {
+        try {
+            db()->exec($sqlite ? to_sqlite($sql) : $sql);
+        } catch (Throwable $e) {
+            error_log('v9: ' . $e->getMessage());
+        }
+    }
+    try {
+        db()->exec('ALTER TABLE leads ADD COLUMN booking_id INT NULL');
+    } catch (Throwable $e) {
+    }
+}
+
 function to_sqlite(string $sql): string
 {
     $sql = preg_replace('/INT UNSIGNED AUTO_INCREMENT PRIMARY KEY/', 'INTEGER PRIMARY KEY AUTOINCREMENT', $sql);
@@ -209,6 +269,7 @@ function maybe_migrate(): void
         if ($v < 6) upgrade_v6();
         if ($v < 7) upgrade_v7();
         if ($v < 8) upgrade_v8();
+        if ($v < 9) upgrade_v9();
         set_setting('db_version', (string) DB_VERSION);
     } catch (Throwable $e) {
         error_log('migration failed: ' . $e->getMessage());

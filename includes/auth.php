@@ -54,6 +54,19 @@ function is_super(?array $u = null): bool
     $u = $u ?? current_user();
     return $u && $u['role'] === 'superadmin';
 }
+/** Deleting anything is for the super admin only. Admins and editors can add and edit. */
+function can_delete(?array $u = null): bool
+{
+    return is_super($u);
+}
+/** Stops a delete by anyone who is not the super admin, logs it and returns to $back. */
+function require_delete(string $back): void
+{
+    if (can_delete()) return;
+    audit('access_denied', 'delete', null, ['page' => strtok($_SERVER['REQUEST_URI'] ?? '', '?'), 'needs' => 'Super admin']);
+    flash('error', 'Only the super admin can delete. You can hide or edit it instead.');
+    redirect($back);
+}
 function role_label(string $role): string
 {
     return ['superadmin' => 'Super admin', 'admin' => 'Admin', 'editor' => 'Editor'][$role] ?? ucfirst($role);

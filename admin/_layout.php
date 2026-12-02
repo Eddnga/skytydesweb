@@ -31,6 +31,10 @@ function icon(string $name, int $size = 20): string
         'tag' => '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
         'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
         'send' => '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
+        'briefcase' => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+        'bed' => '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.8"/>',
+        'car' => '<path d="M3 13l2-5h14l2 5v5H3z"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/><path d="M3 13h18"/>',
+        'ticket' => '<path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z"/><path d="M13 4v16" stroke-dasharray="2 2"/>',
         'chart' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
         'pulse' => '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
         'db' => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
@@ -66,12 +70,22 @@ function admin_header(string $title, string $active = ''): void
         ['subscribers.php', 'Subscribers', 'mail', 'subscribers', (int) val('SELECT COUNT(*) FROM subscribers WHERE created_at >= ?', [date('Y-m-d H:i:s', time() - 7 * 86400)])],
         ['email.php', 'Emails', 'send', 'email'],
     ]);
-    if (is_admin($u)) $nav[] = ['settings.php', 'Site settings', 'cog', 'settings'];
     if (is_admin($u)) {
-        $nav[] = ['users.php', 'Users', 'users', 'users'];
-        $nav[] = ['activity.php', 'Activity log', 'log', 'activity'];
+        $openInv = 0;
+        try { $openInv = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN ('enquiry','quoted')"); } catch (Throwable $e) {}
+        $nav = array_merge($nav, [
+            ['bookings.php', 'Bookings', 'briefcase', 'bookings', $openInv],
+            ['content.php?type=clients', 'Clients', 'users', 'clients'],
+            ['hotels.php', 'Hotels & camps', 'bed', 'hotels'],
+            ['content.php?type=transport', 'Transport', 'car', 'transport'],
+            ['content.php?type=extras', 'Park fees & activities', 'ticket', 'extras'],
+            ['billing.php', 'Billing settings', 'cog', 'billing'],
+        ]);
     }
+    if (is_admin($u)) $nav[] = ['settings.php', 'Site settings', 'cog', 'settings'];
+    if (is_admin($u)) $nav[] = ['activity.php', 'Activity log', 'log', 'activity'];
     if (is_super($u)) {
+        $nav[] = ['users.php', 'Users', 'users', 'users'];
         $nav[] = ['insights.php', 'Visitor insights', 'chart', 'insights'];
         $nav[] = ['health.php', 'Site health', 'pulse', 'health'];
         $nav[] = ['database.php', 'Database', 'db', 'database'];
@@ -92,7 +106,7 @@ function admin_header(string $title, string $active = ''): void
 <aside class="side">
   <a href="<?= url('admin/') ?>" class="side-logo"><img src="<?= asset('img/logo-white.svg') ?>" alt="SkyTydes Safaris"></a>
   <nav>
-    <?php $groups = ['dashboard' => '', 'hero' => 'Website', 'reviews' => 'Customers', 'settings' => 'Settings', 'insights' => 'Super admin'];
+    <?php $groups = ['dashboard' => '', 'hero' => 'Website', 'reviews' => 'Customers', 'bookings' => 'Bookings & billing', 'settings' => 'Settings', 'insights' => 'Super admin'];
     foreach ($nav as $n): ?>
       <?php if (!empty($groups[$n[3]])): ?><p class="side-h"><?= h($groups[$n[3]]) ?></p><?php endif; ?>
       <a href="<?= url('admin/' . $n[0]) ?>" class="<?= $active === $n[3] ? 'on' : '' ?>"><?= icon($n[2], 18) ?><span><?= h($n[1]) ?></span><?php if (!empty($n[4])): ?><b class="badge"><?= (int) $n[4] ?></b><?php endif; ?></a>

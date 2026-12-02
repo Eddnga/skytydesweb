@@ -203,6 +203,38 @@ function email_templates(): array
                 'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
             ],
         ],
+        'quote_send' => [
+            'label' => 'Quotation email',
+            'when' => 'Sent when you click "Email" on a quotation. A button links to the quotation online, where the client can accept it or save a PDF.',
+            'switch' => 'Allow sending quotations by email',
+            'placeholders' => ['{first_name}', '{name}', '{number}', '{item}', '{total}'],
+            'defaults' => [
+                'subject' => 'Your SkyTydes quotation {number} — {item}',
+                'preheader' => 'Your safari quotation is ready to view.',
+                'heading' => 'Your quotation is ready, {first_name}',
+                'body' => "<p>Thank you for planning your trip with us. Your quotation <strong>{number}</strong> for <strong>{item}</strong> comes to <strong>{total}</strong>.</p>\n<p>Tap the button below to see the full breakdown. If you're happy, you can accept it online and we'll send your invoice — or message us on WhatsApp with any changes.</p>",
+                'contacts' => "Chat with Samuel | +254 723 022 702\nChat with Susan | +254 713 716 986",
+                'wa_text' => 'Hi SkyTydes! About quotation {number}…',
+                'cta_label' => '',
+                'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
+            ],
+        ],
+        'invoice_send' => [
+            'label' => 'Invoice email',
+            'when' => 'Sent when you click "Email" on an invoice. A button links to the invoice online, with payment details.',
+            'switch' => 'Allow sending invoices by email',
+            'placeholders' => ['{first_name}', '{name}', '{number}', '{item}', '{total}'],
+            'defaults' => [
+                'subject' => 'Invoice {number} from SkyTydes Safaris — {item}',
+                'preheader' => 'Your invoice and payment details.',
+                'heading' => 'Your invoice, {first_name}',
+                'body' => "<p>Please find your invoice <strong>{number}</strong> for <strong>{item}</strong>, totalling <strong>{total}</strong>.</p>\n<p>Payment details (M-Pesa and bank) are on the invoice. Once we receive your deposit we'll confirm your bookings and send your vouchers.</p>",
+                'contacts' => "Chat with Samuel | +254 723 022 702\nChat with Susan | +254 713 716 986",
+                'wa_text' => 'Hi SkyTydes! About invoice {number}…',
+                'cta_label' => '',
+                'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
+            ],
+        ],
         'enquiry' => [
             'label' => 'Booking request email',
             'when' => 'Sent when someone fills in the "Book on WhatsApp" form and gives their email. Their request details are added automatically below your message.',
@@ -250,7 +282,7 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
     $name = trim((string) $name);
     $vars = ['name' => $name ?: 'there', 'first_name' => $name ? explode(' ', $name)[0] : 'there', 'email' => $email]
         + array_map(fn($v) => (string) $v, $extra)
-        + ['item' => 'your trip', 'travel_date' => '', 'travellers' => ''];
+        + ['item' => 'your trip', 'travel_date' => '', 'travellers' => '', 'number' => '', 'total' => ''];
     if ($vars['item'] === '') $vars['item'] = 'your trip';
     $subject = trim(fill_placeholders(tpl($t, 'subject'), $vars, false));
     $pre = fill_placeholders(tpl($t, 'preheader'), $vars, true);
@@ -297,7 +329,11 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
     $socialRow = $socials ? '<p style="margin:0 0 10px">' . implode(' &nbsp;·&nbsp; ', $socials) . '</p>' : '';
     $why = $t === 'welcome'
         ? 'You\'re receiving this because you joined our newsletter at <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. <a href="' . h(unsubscribe_url($email)) . '" style="color:#6B776F">Unsubscribe</a>'
-        : 'You\'re receiving this because you sent a trip request on <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. This is a one-off email, not a newsletter.';
+        : ($t === 'enquiry' ? 'You\'re receiving this because you sent a trip request on <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. This is a one-off email, not a newsletter.' : 'You\'re receiving this about your booking with <a href="' . $site . '" style="color:#023F0A">SkyTydes Safaris</a>.');
+    $primary = '';
+    if (!empty($extra['button_url']) && preg_match('#^https?://#', (string) $extra['button_url'])) {
+        $primary = '<tr><td align="center" style="padding:8px 36px 18px"><a href="' . h((string) $extra['button_url']) . '" style="display:inline-block;background:#023F0A;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;padding:15px 30px;border-radius:999px">' . h((string) ($extra['button_label'] ?? 'View document')) . ' &rarr;</a></td></tr>';
+    }
     $ctaRow = $cta !== '' ? '<tr><td align="center" style="padding:18px 36px 6px"><a href="' . $tours . '" style="display:inline-block;border:2px solid #023F0A;color:#023F0A;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;padding:12px 26px;border-radius:999px">' . $cta . ' &rarr;</a></td></tr>' : '';
     $waBox = $buttons !== '' ? '<tr><td style="padding:10px 36px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F9F2;border-radius:14px"><tr><td style="padding:22px 22px 12px">'
         . '<p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#2D7A0C;font-weight:bold;text-align:center">Talk to us on WhatsApp</p>'
@@ -316,6 +352,7 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
     <div style="font-size:16px;line-height:1.65;color:#33403A">{$body}</div>
   </td></tr>
   {$summary}
+  {$primary}
   {$waBox}
   {$ctaRow}
   <tr><td style="padding:22px 36px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#33403A">{$signoff}</td></tr>

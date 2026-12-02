@@ -14,9 +14,11 @@ if (is_post()) {
         q('UPDATE leads SET status = ? WHERE id = ?', [$st, $id]);
         $info += ['from' => $lead['status'] ?? '', 'to' => $st];
     } elseif ($do === 'delete' && $id) {
+        require_delete('admin/leads.php');
         q('DELETE FROM leads WHERE id = ?', [$id]);
         flash('ok', 'Lead deleted.');
-    } elseif ($do === 'purge' && is_admin($user)) {
+    } elseif ($do === 'purge') {
+        require_delete('admin/leads.php');
         q('DELETE FROM leads WHERE created_at < ?', [date('Y-m-d H:i:s', time() - 365 * 86400)]);
         flash('ok', 'Leads older than a year were removed.');
     }
@@ -74,7 +76,8 @@ admin_header('WhatsApp leads', 'leads');
           <select name="status" class="sel-sm st-<?= h($l['status']) ?>" data-autosubmit><?php foreach (['new', 'contacted', 'booked', 'closed'] as $s): ?><option value="<?= $s ?>" <?= $l['status'] === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option><?php endforeach; ?></select>
         </form>
       </td>
-      <td class="right"><form method="post" class="inline" data-confirm="Delete this lead?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int) $l['id'] ?>"><button class="ib danger" title="Delete"><?= icon('trash', 18) ?></button></form></td>
+      <td class="right nowrap"><?php if (is_admin($user)): ?><?php if (!empty($l['booking_id'])): ?><a class="btn ghost sm" href="<?= url('admin/booking.php?id=' . (int) $l['booking_id']) ?>">Booking</a><?php else: ?><a class="btn ghost sm" href="<?= url('admin/bookings.php?lead=' . (int) $l['id']) ?>" title="Start a booking from this lead"><?= icon('briefcase', 16) ?> Book</a><?php endif; ?><?php endif; ?>
+        <?php if (can_delete()): ?><form method="post" class="inline" data-confirm="Delete this lead?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int) $l['id'] ?>"><button class="ib danger" title="Delete"><?= icon('trash', 18) ?></button></form><?php endif; ?></td>
     </tr>
   <?php endforeach; ?>
   </tbody>
@@ -82,6 +85,6 @@ admin_header('WhatsApp leads', 'leads');
 <?php endif; ?>
 </div>
 <?php if (is_admin($user)): ?>
-<form method="post" data-confirm="Remove all leads older than one year?"><?= csrf_field() ?><input type="hidden" name="do" value="purge"><button class="btn ghost sm">Remove leads older than a year</button></form>
+<?php if (can_delete()): ?><form method="post" data-confirm="Remove all leads older than one year?"><?= csrf_field() ?><input type="hidden" name="do" value="purge"><button class="btn ghost sm">Remove leads older than a year</button></form><?php endif; ?>
 <?php endif; ?>
 <?php admin_footer();

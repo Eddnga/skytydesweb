@@ -38,6 +38,7 @@ if (is_post()) {
             q("UPDATE reviews SET status = 'pending' WHERE id = ?", [$id]);
             flash('ok', 'Review moved back to pending.');
         } elseif ($do === 'delete') {
+            require_delete('admin/reviews.php');
             q('DELETE FROM reviews WHERE id = ?', [$id]);
             flash('ok', 'Review deleted.');
         } elseif ($do === 'save') {
@@ -99,7 +100,7 @@ admin_header('Reviews', 'reviews');
           <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="do" value="<?= $do ?>"><input type="hidden" name="back" value="<?= h($back) ?>"><button class="btn sm <?= $do === 'approve' ? '' : 'ghost' ?>"><?= h($lab) ?></button></form>
         <?php endforeach; ?>
         <a class="btn ghost sm" href="<?= url($back . '&edit=' . $r['id']) ?>"><?= icon('edit', 16) ?> Edit</a>
-        <form method="post" class="inline" data-confirm="Delete this review permanently?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="do" value="delete"><input type="hidden" name="back" value="<?= h($back) ?>"><button class="btn sm danger"><?= icon('trash', 16) ?></button></form>
+        <?php if (can_delete()): ?><form method="post" class="inline" data-confirm="Delete this review permanently?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="do" value="delete"><input type="hidden" name="back" value="<?= h($back) ?>"><button class="btn sm danger"><?= icon('trash', 16) ?></button></form><?php endif; ?>
       </div>
     <?php endif; ?>
   </article>
