@@ -116,7 +116,7 @@ function human_size(?int $b): string
 function delete_image(?string $rel): void
 {
     if (!$rel || strpos($rel, 'seed/') === 0 || strpos($rel, '..') !== false) return;
-    foreach ([$rel, preg_replace('/\.(\w+)$/', '_sm.$1', $rel)] as $p) {
+    foreach ([$rel, preg_replace('/\.(\w+)$/', '_sm.$1', $rel), preg_replace('/\.\w+$/', '_og.jpg', $rel)] as $p) {
         $abs = ROOT . '/uploads/' . $p;
         if (is_file($abs)) @unlink($abs);
     }

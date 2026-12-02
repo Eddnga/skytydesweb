@@ -36,6 +36,49 @@ function abs_image(?string $file): ?string
     return abs_url(ltrim(str_replace(BASE_PATH, '', upload_url($file)), '/'));
 }
 
+/**
+ * Link-preview image for WhatsApp, Facebook, LinkedIn, X: a 1200x630 JPEG kept small
+ * (WhatsApp drops images over ~300 KB). Made once next to the original as name_og.jpg.
+ * Returns [absolute URL, width, height] or null.
+ */
+function share_image(?string $file): ?array
+{
+    if (!$file || !preg_match('#^[\w/.-]+\.(jpe?g|png|webp)$#i', $file) || str_contains($file, '..')) return null;
+    $src = ROOT . '/uploads/' . $file;
+    if (!is_file($src)) return null;
+    $og = preg_replace('/\.\w+$/', '_og.jpg', $file);
+    $dst = ROOT . '/uploads/' . $og;
+    if ((!is_file($dst) || filemtime($dst) < filemtime($src)) && function_exists('imagecreatetruecolor')) {
+        $info = @getimagesize($src);
+        $im = match ($info[2] ?? 0) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($src),
+            IMAGETYPE_PNG => @imagecreatefrompng($src),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($src) : false,
+            default => false,
+        };
+        if ($im) {
+            [$W, $H] = [1200, 630];
+            $w = imagesx($im); $h = imagesy($im);
+            // centre-crop to 1.91:1
+            if ($w / $h > $W / $H) { $ch = $h; $cw = (int) round($h * $W / $H); $cx = (int) (($w - $cw) / 2); $cy = 0; }
+            else { $cw = $w; $ch = (int) round($w * $H / $W); $cx = 0; $cy = (int) (($h - $ch) / 2); }
+            $out = imagecreatetruecolor($W, $H);
+            imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+            imagecopyresampled($out, $im, 0, 0, $cx, $cy, $W, $H, $cw, $ch);
+            imageinterlace($out, true);
+            foreach ([80, 70, 60, 50] as $qual) { // stay under ~250 KB
+                @imagejpeg($out, $dst, $qual);
+                clearstatcache(true, $dst);
+                if (is_file($dst) && filesize($dst) < 250000) break;
+            }
+            imagedestroy($out); imagedestroy($im);
+        }
+    }
+    if (!is_file($dst)) return null;
+    $sz = @getimagesize($dst);
+    return [abs_url('uploads/' . $og) . '?v=' . substr((string) filemtime($dst), -6), (int) ($sz[0] ?? 1200), (int) ($sz[1] ?? 630)];
+}
+
 /** The image used when a page has none of its own: Site settings share image, else the first hero slide. */
 function default_share_image(): ?string
 {

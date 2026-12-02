@@ -70,7 +70,9 @@ function site_header(string $title, array $o = []): void
         if ($sd !== '') $desc = $sd;
     }
     if (!empty($o['seo_title'])) $full = $o['seo_title'];
-    $shareImg = abs_image($img ?: default_share_image());
+    $shareFile = $img ?: default_share_image();
+    $og = share_image($shareFile);
+    $shareImg = $og[0] ?? abs_image($shareFile);
     $schema = $o['schema'] ?? [];
     if ($active === 'home') array_unshift($schema, schema_business(), schema_website());
     if (in_array($o['seo'] ?? '', ['about', 'contact'], true)) $schema[] = schema_business();
@@ -91,7 +93,7 @@ function site_header(string $title, array $o = []): void
 <meta property="og:type" content="<?= h($o['og_type'] ?? 'website') ?>"><meta property="og:site_name" content="<?= h(setting('site_name', 'SkyTydes Safaris')) ?>"><meta property="og:locale" content="en_KE">
 <meta property="og:title" content="<?= h($full) ?>"><meta property="og:description" content="<?= h(excerpt($desc, 165)) ?>">
 <meta property="og:url" content="<?= h($canon) ?>">
-<?php if ($shareImg): ?><meta property="og:image" content="<?= h($shareImg) ?>"><meta property="og:image:alt" content="<?= h($title ?: setting('site_name', 'SkyTydes Safaris')) ?>"><?php endif; ?>
+<?php if ($shareImg): ?><meta property="og:image" content="<?= h($shareImg) ?>"><?php if ($og): ?><meta property="og:image:secure_url" content="<?= h($shareImg) ?>"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="<?= $og[1] ?>"><meta property="og:image:height" content="<?= $og[2] ?>"><?php endif; ?><meta property="og:image:alt" content="<?= h($title ?: setting('site_name', 'SkyTydes Safaris')) ?>"><?php endif; ?>
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="<?= h($full) ?>"><meta name="twitter:description" content="<?= h(excerpt($desc, 165)) ?>"><?php if ($shareImg): ?><meta name="twitter:image" content="<?= h($shareImg) ?>"><?php endif; ?>
 <?php if ($gv): ?><meta name="google-site-verification" content="<?= h($gv) ?>"><?php endif; ?>
 <?php if ($bv): ?><meta name="msvalidate.01" content="<?= h($bv) ?>"><?php endif; ?>

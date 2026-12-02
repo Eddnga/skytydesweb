@@ -24,3 +24,6 @@ Thumbs.db
 .vscode/
 .idea/
 node_modules/
+
+# generated link-preview images
+uploads/**/*_og.jpg
