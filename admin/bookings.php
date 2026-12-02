@@ -64,12 +64,12 @@ admin_header('Bookings', 'bookings');
   <thead><tr><th>Booking</th><th>Client</th><th>Travel</th><th>Guests</th><th>Status</th><th class="right">Value</th></tr></thead><tbody>
   <?php foreach ($list as $b): $val = $b['inv_total'] ?? $b['q_total']; $bal = $b['inv_id'] ? (float) $b['inv_total'] - paid_total((int) $b['inv_id']) : null; ?>
     <tr class="rowlink" data-href="<?= url('admin/booking.php?id=' . (int) $b['id']) ?>">
-      <td data-l="Booking"><a href="<?= url('admin/booking.php?id=' . (int) $b['id']) ?>"><strong><?= h($b['ref']) ?></strong></a><br><span class="small muted"><?= h(excerpt($b['title'], 50)) ?></span></td>
-      <td data-l="Client"><?= h((string) $b['client']) ?><br><span class="small muted"><?= h((string) $b['phone']) ?></span></td>
+      <td data-l="Booking"><div class="cv"><a class="nowrap" href="<?= url('admin/booking.php?id=' . (int) $b['id']) ?>"><strong><?= h($b['ref']) ?></strong></a><br><span class="small muted"><?= h(excerpt($b['title'], 50)) ?></span></div></td>
+      <td data-l="Client"><div class="cv"><?= h((string) $b['client']) ?><br><span class="small muted nowrap"><?= h((string) $b['phone']) ?></span></div></td>
       <td data-l="Travel" class="nowrap"><?= $b['start_date'] ? h(fdate($b['start_date'], 'j M') . ' – ' . fdate($b['end_date'] ?: $b['start_date'], 'j M Y')) : '<span class="muted">Dates TBC</span>' ?></td>
       <td data-l="Guests"><?= (int) $b['adults'] ?> + <?= (int) $b['children'] ?></td>
       <td data-l="Status"><span class="pill st-<?= h($b['status']) ?>"><?= h(BOOKING_STATUS[$b['status']] ?? $b['status']) ?></span></td>
-      <td data-l="Value" class="right nowrap"><?= $val !== null ? h(cur($val, $b['cur'] ?: 'USD')) : '—' ?><?php if ($bal !== null && $bal > 0.5): ?><br><span class="small danger-text">Balance <?= h(cur($bal, $b['cur'])) ?></span><?php endif; ?></td>
+      <td data-l="Value" class="right nowrap"><div class="cv"><?= $val !== null ? h(cur($val, $b['cur'] ?: 'USD')) : '—' ?><?php if ($bal !== null && $bal > 0.5): ?><br><span class="small danger-text">Balance <?= h(cur($bal, $b['cur'])) ?></span><?php endif; ?></div></td>
     </tr>
   <?php endforeach; ?></tbody></table></div>
 <?php endif; ?>

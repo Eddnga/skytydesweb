@@ -235,6 +235,38 @@ function email_templates(): array
                 'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
             ],
         ],
+        'receipt_send' => [
+            'label' => 'Payment receipt email',
+            'when' => 'Sent when you click "Email" on a payment. A button links to the receipt online.',
+            'switch' => 'Allow sending receipts by email',
+            'placeholders' => ['{first_name}', '{name}', '{number}', '{item}', '{total}'],
+            'defaults' => [
+                'subject' => 'Payment received — receipt {number}',
+                'preheader' => 'Thank you, we have received your payment.',
+                'heading' => 'Thank you, {first_name}',
+                'body' => "<p>We have received your payment of <strong>{total}</strong> for <strong>{item}</strong>. Your receipt number is <strong>{number}</strong>.</p>\n<p>Tap the button below to view or save your receipt.</p>",
+                'contacts' => "Chat with Samuel | +254 723 022 702\nChat with Susan | +254 713 716 986",
+                'wa_text' => 'Hi SkyTydes! About receipt {number}…',
+                'cta_label' => '',
+                'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
+            ],
+        ],
+        'voucher_send' => [
+            'label' => 'Voucher email',
+            'when' => 'Sent when you click "Email" on a voucher — to the client for their voucher, or to the hotel / transport company for a supplier voucher.',
+            'switch' => 'Allow sending vouchers by email',
+            'placeholders' => ['{first_name}', '{name}', '{number}', '{item}', '{guest}'],
+            'defaults' => [
+                'subject' => 'SkyTydes Safaris voucher {number} — {guest}',
+                'preheader' => 'Booking voucher from SkyTydes Safaris.',
+                'heading' => 'Voucher {number}',
+                'body' => "<p>Hello {first_name},</p>\n<p>Please find voucher <strong>{number}</strong> for <strong>{guest}</strong>. Tap the button below to view it or save it as a PDF.</p>",
+                'contacts' => "Chat with Samuel | +254 723 022 702\nChat with Susan | +254 713 716 986",
+                'wa_text' => 'Hi SkyTydes! About voucher {number}…',
+                'cta_label' => '',
+                'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
+            ],
+        ],
         'enquiry' => [
             'label' => 'Booking request email',
             'when' => 'Sent when someone fills in the "Book on WhatsApp" form and gives their email. Their request details are added automatically below your message.',
@@ -282,7 +314,7 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
     $name = trim((string) $name);
     $vars = ['name' => $name ?: 'there', 'first_name' => $name ? explode(' ', $name)[0] : 'there', 'email' => $email]
         + array_map(fn($v) => (string) $v, $extra)
-        + ['item' => 'your trip', 'travel_date' => '', 'travellers' => '', 'number' => '', 'total' => ''];
+        + ['item' => 'your trip', 'travel_date' => '', 'travellers' => '', 'number' => '', 'total' => '', 'guest' => ''];
     if ($vars['item'] === '') $vars['item'] = 'your trip';
     $subject = trim(fill_placeholders(tpl($t, 'subject'), $vars, false));
     $pre = fill_placeholders(tpl($t, 'preheader'), $vars, true);

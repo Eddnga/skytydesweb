@@ -338,3 +338,26 @@ fieldset.newclient{border:1px solid var(--line);border-radius:12px;padding:10px 
 fieldset.newclient legend{font-size:13px;color:var(--muted);padding:0 6px}
 .table-wrap>.card-head{padding:16px 22px 0;align-items:center}
 .card.money>.card-title{padding:0 0 12px}
+/* segmented tabs never push the page wider: they scroll sideways inside themselves */
+.seg{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.seg::-webkit-scrollbar{display:none}
+.seg a{white-space:nowrap;flex-shrink:0}
+@media (max-width:860px){.table td>.cv{text-align:right;min-width:0}}
+/* Send menu on booking documents (opens inline, so scrolling tables never clip it) */
+details.send{display:inline-block;text-align:left;vertical-align:middle}
+details.send>summary{list-style:none;cursor:pointer}
+details.send>summary::-webkit-details-marker{display:none}
+details.send[open]>summary{background:var(--green);color:#fff;border-color:var(--green)}
+.send-pop{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:6px;min-width:240px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(1,40,10,.12);white-space:normal}
+.send-pop form{margin:0}
+.send-pop a,.send-pop button,.send-pop .off{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;border:0;background:none;font:inherit;font-size:13.5px;color:var(--ink,#1d2a1f);text-decoration:none;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.send-pop a:hover,.send-pop button:hover{background:rgba(1,64,15,.06)}
+.send-pop .off{color:var(--muted);cursor:default;font-size:12.5px}
+.send-pop svg{flex-shrink:0}
+@media (max-width:860px){.table td.right.nowrap{white-space:normal;flex-wrap:wrap;justify-content:flex-end}.send-pop{min-width:0;width:min(300px,calc(100vw - 64px))}}
+@media (min-width:861px){
+  details.send{position:relative}
+  details.send>.send-pop{position:absolute;right:0;top:calc(100% + 2px);z-index:30;margin-top:0;width:max-content;max-width:380px}
+  .send-pop a,.send-pop button{white-space:nowrap}
+  .card.table-wrap:has(details.send[open]){overflow:visible}
+}

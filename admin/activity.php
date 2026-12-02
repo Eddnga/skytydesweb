@@ -23,6 +23,7 @@ $verbs = [
     'visitor_review' => 'Visitor wrote a review', 'visitor_subscribe' => 'Visitor joined the newsletter', 'visitor_lead' => 'Visitor opened WhatsApp about', 'visitor_document' => 'Visitor opened',
     'db_backup' => 'Downloaded a database backup', 'db_optimize' => 'Optimised the database', 'db_migrate' => 'Ran database updates', 'db_purge' => 'Cleared old data',
     'section_create' => 'Created content section', 'section_update' => 'Changed content section', 'section_delete' => 'Deleted content section',
+    'doc_sent' => 'Emailed', 'sent' => 'Sent', 'payment' => 'Recorded a payment on', 'visitor_quote_accepted' => 'Client accepted quotation',
     'pretty_check' => 'Re-tested clean web addresses', 'geo_lookup' => 'Looked up visitor locations',
 ];
 $kinds = [

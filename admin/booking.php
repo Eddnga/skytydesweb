@@ -56,6 +56,14 @@ if (is_post()) {
             flash('ok', 'Payment recorded and receipt created.');
         }
     }
+    if ($do === 'send') {
+        $t = (string) input('t'); $sid = (int) input('sid');
+        $si = in_array($t, ['quote', 'invoice', 'receipt', 'voucher'], true) ? share_info($t, $sid) : null;
+        if (!$si || $si['booking_id'] !== $id) flash('error', 'Document not found.');
+        elseif ($err = send_doc_email($t, $sid)) flash('error', $err);
+        else flash('ok', ucfirst($si['what']) . ' ' . $si['number'] . ' emailed to ' . $si['email'] . '.');
+        redirect($self);
+    }
     if ($do === 'del_payment') {
         require_delete('admin/booking.php?id=' . $id);
         $p = row('SELECT p.*, d.number FROM payments p JOIN billing_docs d ON d.id = p.doc_id WHERE p.id = ? AND d.booking_id = ?', [(int) input('pid'), $id]);
@@ -124,6 +132,23 @@ if (is_post()) {
     redirect($self);
 }
 
+/** "Send" menu for one document: view online, email, WhatsApp, copy link, print. */
+$sendMenu = function (string $t, int $sid) {
+    $si = share_info($t, $sid);
+    if (!$si) return '';
+    $who = $si['to_supplier'] ? 'supplier' : 'client';
+    $o = '<details class="send"><summary class="btn ghost sm">' . icon('send', 16) . ' Send</summary><div class="send-pop">';
+    $o .= '<a href="' . h($si['link']) . '" target="_blank" rel="noopener">' . icon('eye', 16) . ' View online (client page)</a>';
+    if ($si['email']) $o .= '<form method="post">' . csrf_field() . '<input type="hidden" name="do" value="send"><input type="hidden" name="t" value="' . h($t) . '"><input type="hidden" name="sid" value="' . $sid . '"><button>' . icon('mail', 16) . ' Email to ' . h($si['email']) . '</button></form>';
+    else $o .= '<span class="off">' . icon('mail', 16) . ' Email — add the ' . $who . '\'s email first</span>';
+    if ($si['wa']) $o .= '<a href="' . h($si['wa']) . '" target="_blank" rel="noopener">' . icon('chat', 16) . ' WhatsApp to ' . h($si['phone']) . '</a>';
+    else $o .= '<span class="off">' . icon('chat', 16) . ' WhatsApp — add the ' . $who . '\'s phone first</span>';
+    $o .= '<button type="button" data-copy="' . h($si['link']) . '">' . icon('file', 16) . ' Copy link</button>';
+    $o .= '<button type="button" data-copy="' . h($si['wa_text']) . '">' . icon('chat', 16) . ' Copy WhatsApp message</button>';
+    $o .= '<a href="' . h(url('admin/print.php?t=' . $t . '&id=' . $sid)) . '" target="_blank" rel="noopener">' . icon('file', 16) . ' Print / save PDF</a>';
+    return $o . '</div></details>';
+};
+
 $docs = rows('SELECT * FROM billing_docs WHERE booking_id = ? ORDER BY id', [$id]);
 $quotes = array_values(array_filter($docs, fn($d) => $d['type'] === 'quote'));
 $invoices = array_values(array_filter($docs, fn($d) => $d['type'] === 'invoice'));
@@ -168,9 +193,9 @@ admin_header($b['ref'] . ' · ' . $b['title'], 'bookings');
   <div class="card-head"><h2>Quotations</h2><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="do" value="new_quote"><button class="btn sm"><?= icon('plus', 16) ?> New quote</button></form></div>
   <?php if (!$quotes): ?><p class="empty">No quotes yet — click “New quote” and add hotels, transport and park fees from your price list.</p><?php else: ?>
   <table class="table"><thead><tr><th>Number</th><th>Date</th><th>Valid until</th><th>Status</th><th class="right">Total</th><th></th></tr></thead><tbody>
-  <?php foreach ($quotes as $d): ?><tr><td><a href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>"><b><?= h($d['number']) ?></b></a></td><td><?= h(fdate($d['issue_date'])) ?></td><td><?= h(fdate($d['due_date'])) ?></td>
-  <td><span class="pill st-<?= h($d['status']) ?>"><?= h(DOC_STATUS['quote'][$d['status']] ?? $d['status']) ?></span></td><td class="right"><?= h(cur($d['total'], $d['currency'])) ?></td>
-  <td class="right nowrap"><a class="btn ghost sm" href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>">Open</a> <a class="btn ghost sm" href="<?= url('admin/print.php?t=quote&id=' . (int) $d['id']) ?>" target="_blank" rel="noopener">Print / PDF</a></td></tr><?php endforeach; ?>
+  <?php foreach ($quotes as $d): ?><tr><td data-l="Number"><a href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>"><b><?= h($d['number']) ?></b></a></td><td data-l="Date"><?= h(fdate($d['issue_date'])) ?></td><td data-l="Valid until"><?= h(fdate($d['due_date'])) ?></td>
+  <td data-l="Status"><span class="pill st-<?= h($d['status']) ?>"><?= h(DOC_STATUS['quote'][$d['status']] ?? $d['status']) ?></span></td><td data-l="Total" class="right"><?= h(cur($d['total'], $d['currency'])) ?></td>
+  <td class="right nowrap"><a class="btn ghost sm" href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>">Open</a> <?= $sendMenu('quote', (int) $d['id']) ?></td></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
 </section>
 
@@ -178,9 +203,9 @@ admin_header($b['ref'] . ' · ' . $b['title'], 'bookings');
   <div class="card-head"><h2>Invoices</h2></div>
   <?php if (!$invoices): ?><p class="empty">No invoice yet. Open the accepted quote and click “Convert to invoice”.</p><?php else: ?>
   <table class="table"><thead><tr><th>Number</th><th>Date</th><th>Due</th><th>Status</th><th class="right">Total</th><th class="right">Paid</th><th></th></tr></thead><tbody>
-  <?php foreach ($invoices as $d): ?><tr><td><a href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>"><b><?= h($d['number']) ?></b></a><?= $d['etims_no'] ? '<br><span class="small muted">eTIMS ' . h($d['etims_no']) . '</span>' : '' ?></td><td><?= h(fdate($d['issue_date'])) ?></td><td><?= h(fdate($d['due_date'])) ?></td>
-  <td><span class="pill st-<?= h($d['status']) ?>"><?= h(DOC_STATUS['invoice'][$d['status']] ?? $d['status']) ?></span></td><td class="right"><?= h(cur($d['total'], $d['currency'])) ?></td><td class="right"><?= h(cur(paid_total((int) $d['id']), $d['currency'])) ?></td>
-  <td class="right nowrap"><a class="btn ghost sm" href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>">Open</a> <a class="btn ghost sm" href="<?= url('admin/print.php?t=invoice&id=' . (int) $d['id']) ?>" target="_blank" rel="noopener">Print / PDF</a></td></tr><?php endforeach; ?>
+  <?php foreach ($invoices as $d): ?><tr><td data-l="Number"><div class="cv"><a href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>"><b><?= h($d['number']) ?></b></a><?= $d['etims_no'] ? '<br><span class="small muted">eTIMS ' . h($d['etims_no']) . '</span>' : '' ?></div></td><td data-l="Date"><?= h(fdate($d['issue_date'])) ?></td><td data-l="Due"><?= h(fdate($d['due_date'])) ?></td>
+  <td data-l="Status"><span class="pill st-<?= h($d['status']) ?>"><?= h(DOC_STATUS['invoice'][$d['status']] ?? $d['status']) ?></span></td><td data-l="Total" class="right"><?= h(cur($d['total'], $d['currency'])) ?></td><td data-l="Paid" class="right"><?= h(cur(paid_total((int) $d['id']), $d['currency'])) ?></td>
+  <td class="right nowrap"><a class="btn ghost sm" href="<?= url('admin/doc.php?id=' . (int) $d['id']) ?>">Open</a> <?= $sendMenu('invoice', (int) $d['id']) ?></td></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
 </section>
 
@@ -188,8 +213,8 @@ admin_header($b['ref'] . ' · ' . $b['title'], 'bookings');
   <div class="card-head"><h2>Payments</h2><?php if ($activeInv): ?><button type="button" class="btn sm" data-modal-open="payModal"><?= icon('plus', 16) ?> Record payment</button><?php endif; ?></div>
   <?php if (!$payments): ?><p class="empty"><?= $activeInv ? 'No payments yet.' : 'Payments are recorded against an invoice.' ?></p><?php else: ?>
   <table class="table"><thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th>Reference</th><th class="right">Amount</th><th></th></tr></thead><tbody>
-  <?php foreach ($payments as $p): ?><tr><td><?= h(fdate($p['paid_on'])) ?></td><td><?= h($p['inv']) ?></td><td><?= h(PAY_METHODS[$p['method']] ?? $p['method']) ?></td><td><?= h((string) $p['reference']) ?></td><td class="right"><?= h(cur($p['amount'], $p['currency'])) ?></td>
-  <td class="right nowrap"><a class="btn ghost sm" href="<?= url('admin/print.php?t=receipt&id=' . (int) $p['id']) ?>" target="_blank" rel="noopener">Receipt <?= h((string) $p['receipt_no']) ?></a>
+  <?php foreach ($payments as $p): ?><tr><td data-l="Date"><?= h(fdate($p['paid_on'])) ?></td><td data-l="Invoice"><?= h($p['inv']) ?></td><td data-l="Method"><?= h(PAY_METHODS[$p['method']] ?? $p['method']) ?></td><td data-l="Reference"><?= h((string) $p['reference']) ?></td><td data-l="Amount" class="right"><?= h(cur($p['amount'], $p['currency'])) ?></td>
+  <td class="right nowrap"><span class="small muted"><?= h((string) $p['receipt_no']) ?></span> <?= $sendMenu('receipt', (int) $p['id']) ?>
   <?php if (can_delete()): ?><form method="post" class="inline" data-confirm="Remove this payment?"><?= csrf_field() ?><input type="hidden" name="do" value="del_payment"><input type="hidden" name="pid" value="<?= (int) $p['id'] ?>"><button class="ib danger" aria-label="Remove payment"><?= icon('x', 16) ?></button></form><?php endif; ?></td></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
 </section>
@@ -198,10 +223,10 @@ admin_header($b['ref'] . ' · ' . $b['title'], 'bookings');
   <div class="card-head"><h2>Vouchers</h2><?php if ($docs): ?><form method="post" class="inline" <?= $vouchers ? 'data-confirm="Rebuild all vouchers from the latest invoice/quote? Edits to the current vouchers will be lost."' : '' ?>><?= csrf_field() ?><input type="hidden" name="do" value="vouchers"><button class="btn sm"><?= icon('file', 16) ?> <?= $vouchers ? 'Rebuild vouchers' : 'Create vouchers' ?></button></form><?php endif; ?></div>
   <?php if (!$vouchers): ?><p class="empty">One client voucher plus one per hotel and transport supplier are built from the invoice (or accepted quote).</p><?php else: ?>
   <table class="table"><thead><tr><th>Number</th><th>For</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody>
-  <?php foreach ($vouchers as $v): ?><tr><td><b><?= h($v['number']) ?></b></td><td><?= $v['kind'] === 'client' ? '<span class="pill">Client</span> ' . h($client['name'] ?? '') : h((string) $v['supplier_name']) ?></td>
-  <td class="nowrap"><?= h(fdate($v['date_from'], 'j M') . ($v['date_to'] && $v['date_to'] !== $v['date_from'] ? ' – ' . fdate($v['date_to'], 'j M Y') : '')) ?></td><td><?= $v['status'] === 'cancelled' ? '<span class="pill warn">Cancelled</span>' : '<span class="pill ok">Issued</span>' ?></td>
-  <td class="right nowrap"><button type="button" class="btn ghost sm" data-modal-open="v<?= (int) $v['id'] ?>"><?= icon('edit', 16) ?> Edit</button> <a class="btn ghost sm" href="<?= url('admin/print.php?t=voucher&id=' . (int) $v['id']) ?>" target="_blank" rel="noopener">Print / PDF</a>
-  <?php if ($v['kind'] === 'client' && $client && $client['phone']): ?><a class="btn ghost sm" href="<?= h(wa_share_link($client['phone'], 'Hi ' . explode(' ', $client['name'])[0] . ", here is your SkyTydes booking voucher " . $v['number'] . ': ' . doc_link('voucher', (int) $v['id']))) ?>" target="_blank" rel="noopener"><?= icon('chat', 16) ?> Send</a><?php endif; ?></td></tr><?php endforeach; ?>
+  <?php foreach ($vouchers as $v): ?><tr><td data-l="Number"><b><?= h($v['number']) ?></b></td><td data-l="For"><div class="cv"><?= $v['kind'] === 'client' ? '<span class="pill">Client</span> ' . h($client['name'] ?? '') : h((string) $v['supplier_name']) ?></div></td>
+  <td data-l="Dates" class="nowrap"><?= h(fdate($v['date_from'], 'j M') . ($v['date_to'] && $v['date_to'] !== $v['date_from'] ? ' – ' . fdate($v['date_to'], 'j M Y') : '')) ?></td><td data-l="Status"><?= $v['status'] === 'cancelled' ? '<span class="pill warn">Cancelled</span>' : '<span class="pill ok">Issued</span>' ?></td>
+  <td class="right nowrap"><button type="button" class="btn ghost sm" data-modal-open="v<?= (int) $v['id'] ?>"><?= icon('edit', 16) ?> Edit</button> <?= $sendMenu('voucher', (int) $v['id']) ?>
+  </td></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
 </section>
 

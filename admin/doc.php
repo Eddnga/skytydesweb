@@ -140,22 +140,9 @@ if (is_post()) {
     }
 
     if ($do === 'email') {
-        if (!$client || !filter_var((string) $client['email'], FILTER_VALIDATE_EMAIL)) flash('error', 'Add an email address to the client first.');
-        elseif (!mail_ready()) flash('error', 'Set up the mail server first (Dashboard → Emails).');
-        elseif (!tpl_enabled($isQuote ? 'quote_send' : 'invoice_send')) flash('error', 'Sending ' . mb_strtolower($label) . 's by email is switched off in Dashboard → Emails.');
-        else {
-            $t = $isQuote ? 'quote_send' : 'invoice_send';
-            [$s, $h, $txt] = render_email($t, $client['email'], $client['name'], ['number' => $d['number'], 'item' => $b['title'], 'total' => cur($d['total'], $cur),
-                'button_url' => doc_link($d['type'], $id), 'button_label' => $isQuote ? 'View your quotation' : 'View your invoice']);
-            $err = send_mail($client['email'], $s, $h, $txt, $t, null, false);
-            if ($err) flash('error', 'Email failed: ' . $err);
-            else {
-                if ($d['status'] === 'draft') update('billing_docs', $id, ['status' => $isQuote ? 'sent' : 'issued', 'sent_at' => now()]);
-                else update('billing_docs', $id, ['sent_at' => now()]);
-                $log('sent', ['to' => $client['email'], 'via' => 'email']);
-                flash('ok', $label . ' emailed to ' . $client['email'] . '.');
-            }
-        }
+        $err = send_doc_email($d['type'], $id);
+        if ($err) flash('error', $err);
+        else flash('ok', $label . ' emailed to ' . $client['email'] . '.');
     }
 
     if ($do === 'delete') require_delete('admin/doc.php?id=' . $id);

@@ -300,3 +300,8 @@ document.querySelectorAll('[data-client-pick]').forEach(function (s) {
   side.addEventListener('scroll', function () { clearTimeout(side._t); side._t = setTimeout(save, 120); }, { passive: true });
   window.addEventListener('pagehide', save);
 })();
+
+// Send menus: only one open at a time; close when clicking elsewhere
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('details.send[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+});

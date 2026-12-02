@@ -5,7 +5,7 @@ $me = require_role('admin');
 $TPLS = email_templates();
 $T = array_key_exists(input('t'), $TPLS) ? input('t') : 'welcome';
 $self = 'admin/email.php?t=' . $T;
-$render = fn(string $to, string $name) => render_email($T, $to, $name, $T === 'enquiry' ? sample_enquiry() : (in_array($T, ['quote_send', 'invoice_send'], true) ? ['number' => ($T === 'quote_send' ? 'Q' : 'INV') . '-' . date('Y') . '-0001', 'item' => '5-day Mara & Naivasha safari', 'total' => 'USD 4,250.00', 'button_url' => abs_url(''), 'button_label' => $T === 'quote_send' ? 'View your quotation' : 'View your invoice'] : []));
+$render = fn(string $to, string $name) => render_email($T, $to, $name, $T === 'enquiry' ? sample_enquiry() : (in_array($T, ['quote_send', 'invoice_send', 'receipt_send', 'voucher_send'], true) ? ['number' => ['quote_send' => 'Q', 'invoice_send' => 'INV', 'receipt_send' => 'R', 'voucher_send' => 'V'][$T] . '-' . date('Y') . '-0001', 'item' => '5-day Mara & Naivasha safari', 'total' => $T === 'receipt_send' ? 'USD 1,275.00' : 'USD 4,250.00', 'guest' => 'Anna Schmidt', 'button_url' => abs_url(''), 'button_label' => ['quote_send' => 'View your quotation', 'invoice_send' => 'View your invoice', 'receipt_send' => 'View your receipt', 'voucher_send' => 'View your voucher'][$T]] : []));
 
 // ---------- preview of the welcome email (opens in a new tab) ----------
 if (input('preview') === '1') {

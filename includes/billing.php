@@ -211,3 +211,81 @@ function wa_share_link(?string $phone, string $text): string
     if (str_starts_with($digits, '0')) $digits = '254' . substr($digits, 1);
     return 'https://wa.me/' . $digits . '?text=' . rawurlencode($text);
 }
+
+/**
+ * Everything needed to send a document to the person it is for: the client (quote, invoice,
+ * receipt, client voucher) or the supplier (supplier voucher). Returns null if not found.
+ */
+function share_info(string $type, int $id): ?array
+{
+    $labels = ['quote' => 'quotation', 'invoice' => 'invoice', 'receipt' => 'payment receipt', 'voucher' => 'booking voucher'];
+    if (!isset($labels[$type])) return null;
+    $bookingId = null; $number = ''; $total = '';
+    if ($type === 'quote' || $type === 'invoice') {
+        $d = row('SELECT * FROM billing_docs WHERE id = ? AND type = ?', [$id, $type]);
+        if (!$d) return null;
+        $bookingId = (int) $d['booking_id']; $number = $d['number']; $total = cur($d['total'], $d['currency']);
+    } elseif ($type === 'receipt') {
+        $p = row('SELECT p.*, d.booking_id FROM payments p JOIN billing_docs d ON d.id = p.doc_id WHERE p.id = ?', [$id]);
+        if (!$p) return null;
+        $bookingId = (int) $p['booking_id']; $number = (string) $p['receipt_no']; $total = cur($p['amount'], $p['currency']);
+    } else {
+        $v = row('SELECT * FROM vouchers WHERE id = ?', [$id]);
+        if (!$v) return null;
+        $bookingId = (int) $v['booking_id']; $number = $v['number'];
+    }
+    $b = row('SELECT * FROM bookings WHERE id = ?', [$bookingId]);
+    $c = $b && $b['client_id'] ? row('SELECT * FROM clients WHERE id = ?', [$b['client_id']]) : null;
+    $name = (string) ($c['name'] ?? ''); $phone = (string) ($c['phone'] ?? ''); $email = (string) ($c['email'] ?? '');
+    $toSupplier = $type === 'voucher' && ($v['kind'] ?? '') === 'supplier';
+    if ($toSupplier) {
+        $name = (string) $v['supplier_name'];
+        $sup = null;
+        if ($v['supplier_id'] && in_array($v['supplier_kind'], ['hotel', 'transport'], true)) {
+            $sup = row('SELECT * FROM ' . ($v['supplier_kind'] === 'hotel' ? 'hotels' : 'transport') . ' WHERE id = ?', [$v['supplier_id']]);
+        }
+        $txt = (string) $v['supplier_contact'];
+        $email = preg_match('/[\w.+-]+@[\w-]+(\.[\w-]+)+/', $txt, $m) ? $m[0] : (string) ($sup['email'] ?? '');
+        $phone = preg_match('/\+?\d[\d\s-]{7,}\d/', $txt, $m) ? $m[0] : (string) ($sup['phone'] ?? '');
+    }
+    $first = $toSupplier ? '' : trim(explode(' ', $name)[0] ?? '');
+    $link = doc_link($type, $id);
+    $what = $labels[$type];
+    $trip = (string) ($b['title'] ?? '');
+    if ($toSupplier) {
+        $guest = (string) ($c['name'] ?? 'our guests');
+        $wa = "Hello {$name}, this is SkyTydes Safaris. Please find our service voucher {$number} for {$guest} ("
+            . fdate($v['date_from'], 'j M') . ($v['date_to'] && $v['date_to'] !== $v['date_from'] ? ' – ' . fdate($v['date_to'], 'j M Y') : '') . "): {$link}\nYou can view or save it as a PDF from the link. Thank you!";
+    } else {
+        $wa = 'Hi' . ($first ? " $first" : '') . ", here is your SkyTydes {$what} {$number}" . ($trip ? " for {$trip}" : '') . ($total ? " ({$total})" : '')
+            . ":\n{$link}\nYou can view it and save it as a PDF from the link.";
+    }
+    return [
+        'type' => $type, 'id' => $id, 'number' => $number, 'what' => $what, 'link' => $link, 'name' => $name, 'first' => $first,
+        'phone' => $phone, 'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '', 'to_supplier' => $toSupplier,
+        'trip' => $trip, 'total' => $total, 'wa' => $phone ? wa_share_link($phone, $wa) : null, 'wa_text' => $wa,
+        'template' => $type . '_send', 'booking_id' => $bookingId,
+    ];
+}
+
+/** Emails a document link. Returns an error message, or null when sent. */
+function send_doc_email(string $type, int $id): ?string
+{
+    $s = share_info($type, $id);
+    if (!$s) return 'Document not found.';
+    if (!$s['email']) return $s['to_supplier'] ? 'Add the supplier\'s email to the voucher contact first.' : 'Add an email address to the client first.';
+    if (!mail_ready()) return 'Set up the mail server first (Dashboard → Emails).';
+    if (!tpl_enabled($s['template'])) return 'Sending ' . $s['what'] . 's by email is switched off in Dashboard → Emails.';
+    $buttons = ['quote' => 'View your quotation', 'invoice' => 'View your invoice', 'receipt' => 'View your receipt', 'voucher' => $s['to_supplier'] ? 'View the voucher' : 'View your voucher'];
+    [$subj, $html, $txt] = render_email($s['template'], $s['email'], $s['to_supplier'] ? $s['name'] : $s['name'], [
+        'number' => $s['number'], 'item' => $s['trip'], 'total' => $s['total'], 'button_url' => $s['link'], 'button_label' => $buttons[$type],
+        'guest' => $s['to_supplier'] ? (string) val('SELECT c.name FROM bookings b JOIN clients c ON c.id = b.client_id WHERE b.id = ?', [$s['booking_id']]) : $s['name'],
+    ]);
+    $err = send_mail($s['email'], $subj, $html, $txt, $s['template'], null, false);
+    if ($err) return 'Email failed: ' . $err;
+    if ($type === 'quote' || $type === 'invoice') {
+        q("UPDATE billing_docs SET sent_at = ?, status = CASE WHEN status = 'draft' THEN ? ELSE status END WHERE id = ?", [now(), $type === 'quote' ? 'sent' : 'issued', $id]);
+    }
+    audit('doc_sent', $type === 'receipt' ? 'payments' : ($type === 'voucher' ? 'vouchers' : 'billing_docs'), $id, ['name' => $s['number'], 'to' => $s['email'], 'via' => 'email']);
+    return null;
+}
