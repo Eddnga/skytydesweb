@@ -361,3 +361,24 @@ details.send[open]>summary{background:var(--green);color:#fff;border-color:var(-
   .send-pop a,.send-pop button{white-space:nowrap}
   .card.table-wrap:has(details.send[open]){overflow:visible}
 }
+/* users: invites & password options */
+.sharebox{padding:16px 22px;border-left:4px solid var(--gold)}
+.sharerow{display:flex;gap:8px;align-items:center;margin-top:6px}
+.sharerow input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px}
+.send-pop .tempform{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-top:1px solid var(--line);margin-top:4px}
+.send-pop .tempform .small{white-space:normal}
+fieldset.how{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 0;display:flex;flex-direction:column;gap:10px}
+fieldset.how legend{padding:0 6px;font-size:13px;color:var(--muted)}
+label.radio{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+label.radio input{margin-top:4px;width:auto}
+fieldset.how:has(input[value=invite]:checked) .temppw{display:none}
+/* backups page */
+.card .pad,.card.pad{padding:0 22px 20px}
+details.card.pad{padding:16px 22px}
+details.howto summary{cursor:pointer}
+.backups .checks li{padding:4px 0;font-size:14px}
+.backups .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+label.check{display:flex;gap:10px;align-items:center;font-weight:400}
+label.check input{width:auto}
+code.wrap{word-break:break-all;font-size:12px}
+.backups>.card>.card-title{padding:0 0 12px}.backups>.card>.pad,.backups>.card>form.pad{padding:0}

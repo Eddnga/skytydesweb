@@ -23,7 +23,12 @@ function current_user(): ?array
             return null;
         }
         $_SESSION['last_seen'] = time();
-        $u = row('SELECT id, name, email, role FROM users WHERE id = ? AND active = 1', [(int) $_SESSION['uid']]);
+        $u = row('SELECT id, name, email, role, must_change_pw, pw_changed_at FROM users WHERE id = ? AND active = 1', [(int) $_SESSION['uid']]);
+        // a password reset (by anyone) signs the account out on every other device
+        if ($u && (string) ($u['pw_changed_at'] ?? '') !== (string) ($_SESSION['pwv'] ?? '')) {
+            audit('session_ended', 'user', (int) $u['id'], ['reason' => 'password was changed']);
+            $u = null;
+        }
         if (!$u) logout();
     }
     return $u;
@@ -35,6 +40,11 @@ function require_login(): array
     if (!$u) {
         $_SESSION['after_login'] = $_SERVER['REQUEST_URI'] ?? '';
         redirect('admin/login.php');
+    }
+    // a temporary password set by the super admin must be changed before anything else
+    if (!empty($u['must_change_pw']) && !in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['account.php', 'logout.php'], true)) {
+        flash('error', 'Please choose your own password to continue.');
+        redirect('admin/account.php');
     }
     return $u;
 }
@@ -112,6 +122,7 @@ function attempt_login(string $email, string $password): bool|string
     $_SESSION['uid'] = (int) $u['id'];
     $_SESSION['last_seen'] = time();
     $_SESSION['ua'] = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? '');
+    $_SESSION['pwv'] = (string) ($u['pw_changed_at'] ?? '');
     unset($_SESSION['csrf']);
     q('UPDATE users SET last_login_at = ? WHERE id = ?', [now(), $u['id']]);
     audit('login', 'user', (int) $u['id'], ['browser' => ua_summary()]);
@@ -131,4 +142,73 @@ function password_problems(string $p): ?string
     if (strlen($p) < 10) return 'Use at least 10 characters.';
     if (!preg_match('/[A-Za-z]/', $p) || !preg_match('/\d/', $p)) return 'Mix letters and numbers.';
     return null;
+}
+
+/* ---------- invites & password reset links (one-time, expiring) ---------- */
+
+const TOKEN_HOURS = ['invite' => 72, 'reset' => 24];
+
+/** Marks a password change: signs the user out elsewhere and keeps this browser signed in if it is theirs. */
+function password_changed(int $uid, string $hash, bool $mustChange = false): void
+{
+    $at = now();
+    q('UPDATE users SET password_hash = ?, pw_changed_at = ?, must_change_pw = ?, token_hash = NULL, token_kind = NULL, token_expires = NULL WHERE id = ?',
+        [$hash, $at, $mustChange ? 1 : 0, $uid]);
+    if ((int) ($_SESSION['uid'] ?? 0) === $uid) $_SESSION['pwv'] = $at;
+}
+
+/** Creates a fresh invite or reset token for a user (older ones stop working) and returns the link. */
+function user_link(int $uid, string $kind): string
+{
+    $secret = bin2hex(random_bytes(24));
+    q('UPDATE users SET token_hash = ?, token_kind = ?, token_expires = ? WHERE id = ?',
+        [hash('sha256', $secret), $kind, date('Y-m-d H:i:s', time() + TOKEN_HOURS[$kind] * 3600), $uid]);
+    return abs_url('admin/set-password.php?t=' . $uid . '.' . $secret);
+}
+
+/** Returns the user a link belongs to, or null if it is wrong, used or expired. */
+function user_from_link(string $t): ?array
+{
+    if (!preg_match('/^(\d{1,9})\.([a-f0-9]{48})$/', $t, $m)) return null;
+    $u = row('SELECT * FROM users WHERE id = ?', [(int) $m[1]]);
+    if (!$u || !$u['token_hash'] || !hash_equals((string) $u['token_hash'], hash('sha256', $m[2]))) return null;
+    if (strtotime((string) $u['token_expires']) < time()) return null;
+    return $u;
+}
+
+/** Emails an invite or reset link. Returns an error message or null. */
+function email_user_link(array $u, string $kind, string $byName): ?string
+{
+    if (!mail_ready()) return 'Set up the mail server first (Dashboard → Emails), or set a temporary password instead.';
+    $link = user_link((int) $u['id'], $kind);
+    $site = setting('site_name', 'SkyTydes Safaris');
+    $first = explode(' ', trim((string) $u['name']))[0] ?: 'there';
+    $hrs = TOKEN_HOURS[$kind];
+    if ($kind === 'invite') {
+        $subject = "You're invited to the $site dashboard";
+        $lead = "<p>Hi " . h($first) . ",</p><p>" . h($byName) . " has invited you to the <strong>" . h($site) . "</strong> website dashboard as <strong>" . h(role_label((string) $u['role'])) . "</strong>.</p><p>Tap the button to choose your password. The link works once and expires in $hrs hours.</p>";
+        $btn = 'Set up my account';
+    } else {
+        $subject = "Reset your $site dashboard password";
+        $lead = "<p>Hi " . h($first) . ",</p><p>A password reset was requested for your <strong>" . h($site) . "</strong> dashboard account (" . h((string) $u['email']) . ").</p><p>Tap the button to choose a new password. The link works once and expires in $hrs hours. If you didn't expect this, you can ignore this email — your password stays the same.</p>";
+        $btn = 'Choose a new password';
+    }
+    $html = system_email_html($subject, $lead, $link, $btn);
+    $text = strip_tags(str_replace(['</p>', '<br>'], "\n\n", $lead)) . "\n$btn: $link\n";
+    $err = send_mail((string) $u['email'], $subject, $html, $text, 'account_' . $kind, null, false);
+    if (!$err && $kind === 'invite') q('UPDATE users SET invited_at = ? WHERE id = ?', [now(), $u['id']]);
+    return $err;
+}
+
+/** Plain branded email for account messages (invites, resets, backups). */
+function system_email_html(string $title, string $bodyHtml, ?string $url = null, string $btn = ''): string
+{
+    $logo = abs_url('assets/img/email-logo.png');
+    $green = '#01400f'; $gold = '#eca403';
+    $button = $url ? '<p style="margin:28px 0"><a href="' . h($url) . '" style="background:' . $green . ';color:#fff;text-decoration:none;padding:13px 24px;border-radius:10px;font-weight:600;display:inline-block">' . h($btn) . '</a></p><p style="font-size:12px;color:#6b776d;word-break:break-all">Or copy this link: ' . h($url) . '</p>' : '';
+    return '<!doctype html><html><body style="margin:0;background:#f3f2ee;font-family:Arial,Helvetica,sans-serif;color:#1d2a1f">'
+        . '<div style="max-width:560px;margin:0 auto;padding:28px 16px"><div style="background:#fff;border-radius:16px;padding:32px 28px;border-top:4px solid ' . $gold . '">'
+        . '<img src="' . h($logo) . '" alt="' . h(setting('site_name', 'SkyTydes Safaris')) . '" width="150" style="display:block;margin-bottom:22px">'
+        . '<h1 style="font-size:21px;color:' . $green . ';margin:0 0 16px">' . h($title) . '</h1><div style="font-size:15px;line-height:1.6">' . $bodyHtml . '</div>' . $button
+        . '</div><p style="font-size:12px;color:#6b776d;text-align:center;margin-top:16px">' . h(setting('site_name', 'SkyTydes Safaris')) . ' · ' . h(abs_url('')) . '</p></div></body></html>';
 }

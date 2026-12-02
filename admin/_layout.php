@@ -89,6 +89,7 @@ function admin_header(string $title, string $active = ''): void
         $nav[] = ['insights.php', 'Visitor insights', 'chart', 'insights'];
         $nav[] = ['health.php', 'Site health', 'pulse', 'health'];
         $nav[] = ['database.php', 'Database', 'db', 'database'];
+        $nav[] = ['backups.php', 'Backups', 'shield', 'backups'];
         $nav[] = ['sections.php', 'Content sections', 'plus', 'sections'];
     }
     header('Cache-Control: no-store');

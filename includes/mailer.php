@@ -42,7 +42,8 @@ function mail_from(): array
  * Sends one email. Returns null on success or a short error message.
  * Every attempt is written to the email log.
  */
-function send_mail(string $to, string $subject, string $html, string $text = '', string $template = '', ?string $replyTo = null, bool $listUnsub = true): ?string
+/** $attachments: list of ['name' => file name, 'type' => MIME type, 'data' => raw bytes]. */
+function send_mail(string $to, string $subject, string $html, string $text = '', string $template = '', ?string $replyTo = null, bool $listUnsub = true, array $attachments = []): ?string
 {
     $err = null;
     try {
@@ -51,7 +52,7 @@ function send_mail(string $to, string $subject, string $html, string $text = '',
         [$fromEmail, $fromName] = mail_from();
         if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('The "send from" address is not valid.');
         $text = $text !== '' ? $text : html_to_text($html);
-        $msg = build_mime($to, $subject, $html, $text, $fromEmail, $fromName, $replyTo ?: (setting('mail_reply_to') ?: $fromEmail), $listUnsub);
+        $msg = build_mime($to, $subject, $html, $text, $fromEmail, $fromName, $replyTo ?: (setting('mail_reply_to') ?: $fromEmail), $listUnsub, $attachments);
         smtp_deliver(setting('smtp_host'), (int) (setting('smtp_port') ?: 465), setting('smtp_secure') ?: 'ssl', setting('smtp_user'), decrypt_secret(setting('smtp_pass')), $fromEmail, $to, $msg);
     } catch (Throwable $e) {
         $err = mb_substr($e->getMessage(), 0, 300);
@@ -67,7 +68,7 @@ function header_encode(string $s): string
 {
     return preg_match('/[^\x20-\x7E]/', $s) ? '=?UTF-8?B?' . base64_encode($s) . '?=' : $s;
 }
-function build_mime(string $to, string $subject, string $html, string $text, string $fromEmail, string $fromName, string $replyTo, bool $listUnsub = true): string
+function build_mime(string $to, string $subject, string $html, string $text, string $fromEmail, string $fromName, string $replyTo, bool $listUnsub = true, array $attachments = []): string
 {
     $b = 'b_' . bin2hex(random_bytes(12));
     $domain = substr(strrchr($fromEmail, '@') ?: '@skytydessafaris.com', 1);
@@ -89,6 +90,17 @@ function build_mime(string $to, string $subject, string $html, string $text, str
     $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
         . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html))
         . "--$b--\r\n";
+    if ($attachments) {
+        // wrap: multipart/mixed → [the text/html alternative] + files
+        $m = 'm_' . bin2hex(random_bytes(12));
+        foreach ($h as $i => $line) if (str_starts_with($line, 'Content-Type: multipart/alternative')) $h[$i] = 'Content-Type: multipart/mixed; boundary="' . $m . '"';
+        $mixed = "--$m\r\nContent-Type: multipart/alternative; boundary=\"$b\"\r\n\r\n" . $body;
+        foreach ($attachments as $f) {
+            $fn = preg_replace('/[^\w.\-]+/', '_', (string) $f['name']);
+            $mixed .= "--$m\r\nContent-Type: " . ($f['type'] ?? 'application/octet-stream') . "; name=\"$fn\"\r\nContent-Disposition: attachment; filename=\"$fn\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode((string) $f['data']));
+        }
+        $body = $mixed . "--$m--\r\n";
+    }
     return implode("\r\n", $h) . "\r\n\r\n" . $body;
 }
 

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const DB_VERSION = 9;
+const DB_VERSION = 10;
 
 /** Tables added in version 2 (offers, hosts, newsletter). */
 function schema_v2(): array
@@ -270,6 +270,7 @@ function maybe_migrate(): void
         if ($v < 7) upgrade_v7();
         if ($v < 8) upgrade_v8();
         if ($v < 9) upgrade_v9();
+        if ($v < 10) upgrade_v10();
         set_setting('db_version', (string) DB_VERSION);
     } catch (Throwable $e) {
         error_log('migration failed: ' . $e->getMessage());
@@ -297,5 +298,20 @@ function seed_v2_defaults(): void
         $tid = val('SELECT id FROM tours ORDER BY id LIMIT 1');
         insert('offers', ['title' => '[Example] Kids travel free', 'tag' => 'Kids stay free', 'summary' => 'Children under 12 sharing with two adults travel free on selected dates. Edit or delete this example before publishing.', 'terms' => "Valid for children under 12 sharing a room with two paying adults.\nSubject to availability on your travel dates.", 'image' => 'seed/amboseli.jpg', 'tour_id' => $tid ?: null, 'valid_until' => date('Y-m-d 23:59:59', strtotime('+3 months')), 'sort' => 0, 'active' => 0]);
         insert('offers', ['title' => '[Example] Book early, save more', 'tag' => '10% off', 'summary' => 'Confirm your migration safari early and save. Edit or delete this example before publishing.', 'terms' => "Deposit required within 7 days of confirmation.\nNot combinable with other offers.", 'image' => 'seed/mara.jpg', 'tour_id' => null, 'valid_until' => date('Y-m-d 23:59:59', strtotime('+2 months')), 'sort' => 1, 'active' => 0]);
+    }
+}
+
+/** Version 10: email invites, password reset links, "change password at next login". */
+function upgrade_v10(): void
+{
+    foreach ([
+        'must_change_pw TINYINT NOT NULL DEFAULT 0',
+        'pw_changed_at DATETIME NULL',
+        'token_hash VARCHAR(64) NULL',
+        'token_kind VARCHAR(10) NULL',
+        'token_expires DATETIME NULL',
+        'invited_at DATETIME NULL',
+    ] as $col) {
+        try { db()->exec('ALTER TABLE users ADD COLUMN ' . $col); } catch (Throwable $e) { /* already there */ }
     }
 }

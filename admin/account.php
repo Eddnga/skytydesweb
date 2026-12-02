@@ -12,15 +12,19 @@ if (is_post()) {
     elseif ($p = password_problems($new)) flash('error', 'New password: ' . $p);
     elseif ($new !== (string) ($_POST['new2'] ?? '')) flash('error', 'The new passwords do not match.');
     else {
-        q('UPDATE users SET password_hash = ?, name = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), mb_substr(input('name') ?: $me['name'], 0, 120), $me['id']]);
+        if (password_verify($new, $full['password_hash'])) { flash('error', 'Choose a password different from the current one.'); redirect('admin/account.php'); }
+        q('UPDATE users SET name = ? WHERE id = ?', [mb_substr(input('name') ?: $me['name'], 0, 120), $me['id']]);
         session_regenerate_id(true);
+        password_changed((int) $me['id'], password_hash($new, PASSWORD_DEFAULT)); // signs out other devices, keeps this one
         audit('password_change', 'users', (int) $me['id']);
-        flash('ok', 'Password changed.');
+        flash('ok', 'Password changed. Any other devices logged in to your account have been signed out.');
+        if (!empty($me['must_change_pw'])) redirect('admin/');
     }
     redirect('admin/account.php');
 }
 admin_header('My account', 'account');
 ?>
+<?php if (!empty($me['must_change_pw'])): ?><div class="notice">The super admin gave you a temporary password. Enter it as your <b>current password</b>, then choose your own.</div><?php endif; ?>
 <section class="card edit narrow">
   <p><strong><?= h($me['name']) ?></strong><br><span class="muted"><?= h($me['email']) ?> · <?= h(role_label($me['role'])) ?></span></p>
   <form method="post" class="form">
@@ -29,7 +33,7 @@ admin_header('My account', 'account');
     <label>Current password<input type="password" name="current" required autocomplete="current-password"></label>
     <label>New password<input type="password" name="new" required minlength="10" autocomplete="new-password"></label>
     <label>Repeat new password<input type="password" name="new2" required minlength="10" autocomplete="new-password"></label>
-    <p class="hint">At least 10 characters with letters and numbers. You will stay logged in.</p>
+    <p class="hint">At least 10 characters with letters and numbers. You stay logged in here; other devices are signed out.</p>
     <button class="btn">Change password</button>
   </form>
 </section>

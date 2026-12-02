@@ -22,6 +22,9 @@ $top = rows('SELECT item, COUNT(*) n FROM leads WHERE item IS NOT NULL AND creat
 
 admin_header('Welcome back, ' . explode(' ', $user['name'])[0], 'dashboard');
 ?>
+<?php if (is_super($user)): $bl = (int) setting('backup_last', '0'); if (!$bl || time() - $bl > 48 * 3600 || !setting('backup_email')): ?>
+<div class="notice warn"><b>Backups:</b> <?= !$bl ? 'no backup has been made yet.' : (time() - $bl > 48 * 3600 ? 'the last backup is ' . (int) round((time() - $bl) / 86400) . ' days old.' : 'backups are not being emailed off the server yet.') ?> <a href="<?= url('admin/backups.php') ?>">Open Backups</a></div>
+<?php endif; endif; ?>
 <?php if ($w = php_patch_warning()): ?><div class="notice warn"><b>Server update needed.</b> <?= h($w) ?></div><?php endif; ?>
 <div class="stats">
   <?php foreach ($stats as $s): ?>

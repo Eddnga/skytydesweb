@@ -35,6 +35,6 @@ header('Cache-Control: no-store');
     <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn block">Log in</button>
   </form>
-  <p class="muted small center">Forgot your password? Ask another administrator to reset it from Users.</p>
+  <p class="muted small center"><a href="<?= url('admin/forgot.php') ?>">Forgot your password?</a></p>
 </main>
 </body></html>

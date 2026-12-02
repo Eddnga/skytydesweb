@@ -59,6 +59,7 @@ if (is_post()) {
             upgrade_v7();
             upgrade_v8();
             upgrade_v9();
+            upgrade_v10();
             seed_v2_defaults();
             set_setting('db_version', (string) DB_VERSION);
             insert('users', ['name' => $name, 'email' => $email, 'password_hash' => password_hash($pass, PASSWORD_DEFAULT), 'role' => 'superadmin', 'active' => 1, 'created_at' => now()]);

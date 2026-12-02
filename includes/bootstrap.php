@@ -87,4 +87,6 @@ require __DIR__ . '/seo.php';
 require __DIR__ . '/mailer.php';
 require __DIR__ . '/billing.php';
 require __DIR__ . '/migrate.php';
+require __DIR__ . '/backup.php';
 maybe_migrate();
+maybe_auto_backup();

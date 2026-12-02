@@ -23,6 +23,9 @@ $verbs = [
     'visitor_review' => 'Visitor wrote a review', 'visitor_subscribe' => 'Visitor joined the newsletter', 'visitor_lead' => 'Visitor opened WhatsApp about', 'visitor_document' => 'Visitor opened',
     'db_backup' => 'Downloaded a database backup', 'db_optimize' => 'Optimised the database', 'db_migrate' => 'Ran database updates', 'db_purge' => 'Cleared old data',
     'section_create' => 'Created content section', 'section_update' => 'Changed content section', 'section_delete' => 'Deleted content section',
+    'user_temp_pw' => 'Set a temporary password for', 'user_send_reset' => 'Emailed a password reset link to', 'user_send_invite' => 'Re-sent the invite to', 'user_get_link' => 'Made a password link for',
+    'invite_accepted' => 'Accepted their invite and set a password', 'password_reset_done' => 'Reset their password from an emailed link', 'password_reset_sent' => 'Requested a password reset for', 'password_reset_refused' => 'Forgot-password request refused for', 'reset_link_bad' => 'Someone used a bad password link', 'session_ended' => 'Was signed out (password changed)',
+    'backup_made' => 'Backup made', 'backup_failed' => 'Backup FAILED', 'backup_download' => 'Downloaded backup', 'backup_files' => 'Downloaded photos & files backup',
     'doc_sent' => 'Emailed', 'sent' => 'Sent', 'payment' => 'Recorded a payment on', 'visitor_quote_accepted' => 'Client accepted quotation',
     'pretty_check' => 'Re-tested clean web addresses', 'geo_lookup' => 'Looked up visitor locations',
 ];
@@ -35,7 +38,7 @@ $kinds = [
 ];
 $kindSql = [
     'content' => "a.action IN ('create','update','delete','toggle','bulk_upload','review_add','review_approve','review_reject','review_pending','review_delete','review_save','lead_status','lead_delete','lead_purge') AND a.entity NOT IN ('users','settings')",
-    'security' => "a.action IN ('login','logout','password_change','login_failed','login_locked','session_expired','session_blocked','access_denied','csrf_blocked','user_reset')",
+    'security' => "a.action IN ('login','logout','password_change','login_failed','login_locked','session_expired','session_blocked','access_denied','csrf_blocked','user_reset','user_temp_pw','user_send_reset','user_send_invite','user_get_link','invite_accepted','password_reset_done','password_reset_sent','password_reset_refused','reset_link_bad','session_ended','backup_made','backup_failed','backup_download','backup_files')",
     'visitors' => "SUBSTR(a.action, 1, 8) = 'visitor_'",
     'admin' => "(a.entity IN ('users','settings','database','custom_types') OR SUBSTR(a.action, 1, 3) = 'db_' OR SUBSTR(a.action, 1, 8) = 'section_' OR a.action IN ('export','pretty_check','geo_lookup'))",
 ];
@@ -58,7 +61,7 @@ function describe(array $a, array $entities, array $verbs): array
     if (!empty($d['via'])) $extra[] = 'from a ' . $d['via'] . ' button';
     if (!empty($d['rating'])) $extra[] = $d['rating'];
     if (!empty($d['note'])) $extra[] = $d['note'];
-    if (in_array($a['action'], ['login', 'logout', 'password_change', 'lead_purge', 'login_failed', 'login_locked', 'session_expired', 'session_blocked', 'csrf_blocked', 'visitor_subscribe', 'db_backup', 'db_optimize', 'db_migrate', 'db_purge', 'pretty_check', 'geo_lookup'], true)) {
+    if (in_array($a['action'], ['login', 'logout', 'password_change', 'lead_purge', 'login_failed', 'login_locked', 'session_expired', 'session_blocked', 'csrf_blocked', 'visitor_subscribe', 'db_backup', 'db_optimize', 'db_migrate', 'db_purge', 'pretty_check', 'geo_lookup', 'backup_made', 'backup_failed', 'backup_files', 'session_ended', 'reset_link_bad'], true)) {
         return [$verb, $a['action'] === 'visitor_subscribe' ? (string) ($d['name'] ?? '') : '', implode(' · ', $extra)];
     }
     [$label, $col] = $entities[$a['entity']] ?? [str_replace('_', ' ', (string) $a['entity']), ''];
