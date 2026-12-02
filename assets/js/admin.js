@@ -279,3 +279,24 @@ document.querySelectorAll('[data-client-pick]').forEach(function (s) {
   var fs = s.form.querySelector('.newclient'); var sync = function () { if (fs) fs.hidden = s.value !== ''; };
   s.addEventListener('change', sync); sync();
 });
+
+// Keep the sidebar where it was between page loads (no jump back to the top)
+(function () {
+  var side = document.querySelector('.side nav');
+  if (!side) return;
+  var KEY = 'sky_side_scroll';
+  try {
+    var saved = sessionStorage.getItem(KEY);
+    if (saved !== null) side.scrollTop = parseInt(saved, 10) || 0;
+  } catch (e) {}
+  // make sure the current page's item is visible
+  var on = side.querySelector('a.on');
+  if (on) {
+    var r = on.getBoundingClientRect(), s = side.getBoundingClientRect();
+    if (r.top < s.top + 60 || r.bottom > s.bottom - 20) side.scrollTop += r.top - s.top - side.clientHeight / 3;
+  }
+  var save = function () { try { sessionStorage.setItem(KEY, String(side.scrollTop)); } catch (e) {} };
+  side.addEventListener('click', save);
+  side.addEventListener('scroll', function () { clearTimeout(side._t); side._t = setTimeout(save, 120); }, { passive: true });
+  window.addEventListener('pagehide', save);
+})();
