@@ -239,7 +239,9 @@ function input(string $k, string $default = ''): string
 function audit(string $action, string $entity = '', ?int $id = null, ?array $details = null): void
 {
     try {
-        $row = ['user_id' => $_SESSION['uid'] ?? null, 'action' => mb_substr($action, 0, 60), 'entity' => mb_substr($entity, 0, 60), 'entity_id' => $id, 'ip' => client_ip(), 'created_at' => now()];
+        // jobs the site runs by itself (automatic backups) are logged as "System", not as the visitor whose page view happened to start them
+        $sys = !empty($GLOBALS['AUDIT_AS_SYSTEM']);
+        $row = ['user_id' => $sys ? null : ($_SESSION['uid'] ?? null), 'action' => mb_substr($action, 0, 60), 'entity' => mb_substr($entity, 0, 60), 'entity_id' => $id, 'ip' => $sys ? null : client_ip(), 'created_at' => now()];
         if ($details) $row['details'] = mb_substr(json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 4000);
         insert('audit_log', $row);
     } catch (Throwable $e) {

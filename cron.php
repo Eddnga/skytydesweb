@@ -13,5 +13,6 @@ if (!hash_equals(cron_key(), (string) ($_GET['key'] ?? '')) || !throttle('cron:'
     exit("Not found\n");
 }
 if (!backup_due()) exit("OK — no backup due yet\n");
+$GLOBALS['AUDIT_AS_SYSTEM'] = true;
 $r = backup_now('auto');
 echo $r['ok'] ? "OK — backup {$r['name']} (" . human_bytes($r['size']) . ")" . ($r['emailed'] ? ", {$r['emailed']}" : '') . "\n" : "FAILED — {$r['error']}\n";

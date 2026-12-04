@@ -154,7 +154,7 @@ admin_header('Activity log', 'activity');
     <?php foreach ($list as $a): [$verb, $what, $extra] = describe($a, $entities, $verbs); $bad = in_array($a['action'], $alarm, true); ?>
       <tr class="<?= $bad ? 'alarm' : '' ?>">
         <td data-l="When" class="nowrap muted small" title="<?= h($a['created_at']) ?>"><?= h(fdate($a['created_at'], 'j M, H:i')) ?></td>
-        <td data-l="Who" class="nowrap"><?php if ($a['name']): ?><strong><?= h($a['name']) ?></strong><?php elseif (str_starts_with($a['action'], 'visitor_')): ?><span class="pill">Visitor</span><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+        <td data-l="Who" class="nowrap"><?php if ($a['name']): ?><strong><?= h($a['name']) ?></strong><?php elseif (str_starts_with($a['action'], 'visitor_')): ?><span class="pill">Visitor</span><?php elseif (!$a['ip']): ?><span class="pill">System</span><?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td data-l="What happened"><?php if ($bad): ?><span class="pill warn">Security</span> <?php endif; ?><?= h($verb) ?><?= $what !== '' ? ' <strong>' . h($what) . '</strong>' : '' ?>
           <?php if ($extra !== ''): ?><br><span class="muted small"><?= h($extra) ?></span><?php endif; ?></td>
         <td data-l="From" class="small"><?= h(place_of($a['ip'], $geo)) ?><?php if (isset($geo[$a['ip']]) && $geo[$a['ip']]['flag'] !== '' || is_private_ip($a['ip'])): ?><br><span class="muted"><?= h((string) $a['ip']) ?></span><?php endif; ?></td>

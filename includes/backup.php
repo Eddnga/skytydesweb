@@ -169,7 +169,13 @@ function maybe_auto_backup(): void
         if (!backup_due()) return;
         // don't retry a failing backup on every request: at most once an hour
         if (!throttle('backup-try', 1, 3600)) return;
-        after_response(function () { backup_now('auto'); });
+        after_response(function () {
+            $GLOBALS['AUDIT_AS_SYSTEM'] = true;
+            // earlier automatic backups were logged with the visitor's address — tidy those too
+            try { q("UPDATE audit_log SET ip = NULL, user_id = NULL WHERE action IN ('backup_made','backup_failed') AND details LIKE '%automatic%'"); } catch (Throwable $e) {}
+            backup_now('auto');
+            $GLOBALS['AUDIT_AS_SYSTEM'] = false;
+        });
     } catch (Throwable $e) {
         error_log('auto backup: ' . $e->getMessage());
     }
