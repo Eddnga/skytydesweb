@@ -114,8 +114,8 @@ function site_header(string $title, array $o = []): void
 <header class="nav" id="top">
   <div class="wrap nav-in">
     <a class="brand" href="<?= url('') ?>" aria-label="SkyTydes Safaris home">
-      <img class="logo-light" src="<?= asset('img/logo-dark.svg') ?>" alt="SkyTydes Safaris" width="150" height="77">
-      <img class="logo-dark" src="<?= asset('img/logo-color.svg') ?>" alt="" width="150" height="77" aria-hidden="true">
+      <img class="logo-light" src="<?= asset('img/logo-dark.svg') ?>" alt="SkyTydes Safaris" width="150" height="80">
+      <img class="logo-dark" src="<?= asset('img/logo-color.svg') ?>" alt="" width="150" height="80" aria-hidden="true">
     </a>
     <nav class="links" id="menu" aria-label="Main">
       <?php foreach ($nav as $n): ?>
@@ -163,7 +163,7 @@ function site_header(string $title, array $o = []): void
 <div class="drawer-shade" data-close-menu></div>
 <aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
   <div class="drawer-head">
-    <a href="<?= url('') ?>"><img src="<?= asset('img/logo-white.svg') ?>" alt="SkyTydes Safaris" width="120" height="62"></a>
+    <a href="<?= url('') ?>"><img src="<?= asset('img/logo-white.svg') ?>" alt="SkyTydes Safaris" width="120" height="64"></a>
     <button class="drawer-x" data-close-menu aria-label="Close menu"><?= sicon('x', 22) ?></button>
   </div>
   <nav class="drawer-nav">
@@ -232,7 +232,7 @@ function site_footer(): void
   <?php endif; ?>
   <div class="wrap foot-grid">
     <div class="foot-brand">
-      <img src="<?= asset('img/logo-dark.svg') ?>" alt="SkyTydes Safaris" width="190" height="98" loading="lazy">
+      <img src="<?= asset('img/logo-dark.svg') ?>" alt="SkyTydes Safaris" width="190" height="102" loading="lazy">
       <p><?= h(setting('meta_description')) ?></p>
       <p class="follow-h">Follow the tides</p>
       <?= social_links() ?>

@@ -203,7 +203,7 @@ function email_user_link(array $u, string $kind, string $byName): ?string
 /** Plain branded email for account messages (invites, resets, backups). */
 function system_email_html(string $title, string $bodyHtml, ?string $url = null, string $btn = ''): string
 {
-    $logo = abs_url('assets/img/email-logo.png');
+    $logo = abs_url('assets/img/email-logo-color.png'); // colour logo: these emails have a white card
     $green = '#01400f'; $gold = '#eca403';
     $button = $url ? '<p style="margin:28px 0"><a href="' . h($url) . '" style="background:' . $green . ';color:#fff;text-decoration:none;padding:13px 24px;border-radius:10px;font-weight:600;display:inline-block">' . h($btn) . '</a></p><p style="font-size:12px;color:#6b776d;word-break:break-all">Or copy this link: ' . h($url) . '</p>' : '';
     return '<!doctype html><html><body style="margin:0;background:#f3f2ee;font-family:Arial,Helvetica,sans-serif;color:#1d2a1f">'
