@@ -5,7 +5,7 @@ $user = require_role('admin'); // editors can't change the WhatsApp number, code
 
 $groups = [
     'Contact details' => [
-        ['whatsapp', 'text', 'WhatsApp number for bookings', 'Country code first, numbers only, e.g. 254723022702. All booking buttons go here.'],
+        ['whatsapp', 'text', 'WhatsApp number for bookings', 'Country code first, numbers only, e.g. 254713716986. All booking buttons go here.'],
         ['phone1', 'text', 'Phone 1', ''],
         ['phone2', 'text', 'Phone 2', ''],
         ['email', 'text', 'Email', ''],

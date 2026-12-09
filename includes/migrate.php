@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const DB_VERSION = 10;
+const DB_VERSION = 11;
 
 /** Tables added in version 2 (offers, hosts, newsletter). */
 function schema_v2(): array
@@ -271,6 +271,7 @@ function maybe_migrate(): void
         if ($v < 8) upgrade_v8();
         if ($v < 9) upgrade_v9();
         if ($v < 10) upgrade_v10();
+        if ($v < 11) upgrade_v11();
         set_setting('db_version', (string) DB_VERSION);
     } catch (Throwable $e) {
         error_log('migration failed: ' . $e->getMessage());
@@ -314,4 +315,28 @@ function upgrade_v10(): void
     ] as $col) {
         try { db()->exec('ALTER TABLE users ADD COLUMN ' . $col); } catch (Throwable $e) { /* already there */ }
     }
+}
+
+/** Version 11: the 0723 number is retired — everything uses +254 713 716 986. */
+function upgrade_v11(): void
+{
+    $new = '+254 713 716 986';
+    foreach (rows('SELECT k, v FROM settings') as $r) {
+        $v = (string) $r['v'];
+        if (!preg_match('/723\D{0,3}022\D{0,3}702/', $v)) continue;
+        $o = $v;
+        if ($r['k'] === 'whatsapp') $v = '254713716986';
+        elseif ($r['k'] === 'phone2') $v = '';
+        else {
+            // drop whole lines / list entries that only carried the old number
+            $v = preg_replace('/^[^\n]*\|\s*\+?254\s?723\s?022\s?702[^\n]*\n?/mu', '', $v);
+            $v = preg_replace('/\s*[·|,]\s*\+?254\s?723\s?022\s?702/u', '', $v);
+            $v = preg_replace('/\+?254\s?723\s?022\s?702\s*[·|,]\s*/u', '', $v);
+            $v = preg_replace('/\+?254\s?723\s?022\s?702|0723\s?022\s?702/', $new, $v);
+            $v = trim($v) === '' ? $new : $v;
+        }
+        if ($v !== $o) set_setting($r['k'], $v);
+    }
+    // the second phone was the one that's now the only number
+    if (setting('phone1') === setting('phone2')) set_setting('phone2', '');
 }

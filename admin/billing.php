@@ -8,7 +8,7 @@ $fields = [
         ['company', 'text', 'Registered business name', 'SkyTydes Safaris'],
         ['kra_pin', 'text', 'KRA PIN', ''],
         ['address', 'textarea', 'Address on documents', "Mobil Plaza, Muthaiga\nP.O. Box 64364 – 00620, Nairobi, Kenya"],
-        ['phones', 'text', 'Phone numbers on documents', '+254 723 022 702 · +254 713 716 986'],
+        ['phones', 'text', 'Phone numbers on documents', '+254 713 716 986'],
         ['email', 'text', 'Email on documents', 'info@skytydessafaris.com'],
     ],
     'Pricing & tax' => [

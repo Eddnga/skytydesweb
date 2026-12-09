@@ -205,7 +205,7 @@ function fdate(?string $d, string $fmt = 'j M Y'): string
 // ---------- WhatsApp ----------
 function wa_number(): string
 {
-    return preg_replace('/\D+/', '', setting('whatsapp', '254723022702'));
+    return preg_replace('/\D+/', '', setting('whatsapp', '254713716986'));
 }
 function wa_link(string $msg = ''): string
 {

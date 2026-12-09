@@ -18,7 +18,7 @@ function page_seo(string $key): array
         'blog' => ['Kenya Safari Tips & Travel Guides | SkyTydes Journal', 'Safari tips, park guides and travel stories from SkyTydes Safaris — plan a better trip to Kenya.'],
         'reviews' => ['Reviews from Our Safari Guests | SkyTydes Safaris', 'Read what travellers say about their safaris and coast holidays with SkyTydes Safaris — and share your own experience.'],
         'about' => ['About SkyTydes Safaris — Safari Company in Nairobi', 'SkyTydes Safaris is a Nairobi safari company in Muthaiga, led by directors Samuel Mwangi and Susan Muthoni. Tailor-made Kenya trips, planned for you.'],
-        'contact' => ['Contact SkyTydes Safaris — Plan Your Kenya Safari', 'Call or WhatsApp SkyTydes Safaris on +254 723 022 702 or +254 713 716 986, email info@skytydessafaris.com, or visit us at Mobil Plaza, Muthaiga, Nairobi.'],
+        'contact' => ['Contact SkyTydes Safaris — Plan Your Kenya Safari', 'Call or WhatsApp SkyTydes Safaris on +254 713 716 986, email info@skytydessafaris.com, or visit us at Mobil Plaza, Muthaiga, Nairobi.'],
         'services' => ['Safari Services: Tailor-made Trips, Transfers & Lodges', 'Tailor-made safaris, group and corporate trips, lodge bookings, airport transfers, beach holidays and park fees — all arranged by SkyTydes Safaris.'],
         'faqs' => ['Kenya Safari FAQs — Booking, Prices & Travel Tips', 'Answers to common questions about booking a Kenya safari with SkyTydes Safaris: prices, what to pack, park fees, transport and more.'],
         'documents' => ['Company Profile, Brochures & Rates | SkyTydes Safaris', 'Read the SkyTydes Safaris company profile, safari brochures and rates online or download a copy.'],

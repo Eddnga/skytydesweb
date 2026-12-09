@@ -7,9 +7,9 @@ function seed_settings(): void
     $s = [
         'site_name' => 'SkyTydes Safaris',
         'tagline' => 'Follow the Tides • Feel the Wild',
-        'whatsapp' => '254723022702',
-        'phone1' => '+254 723 022 702',
-        'phone2' => '+254 713 716 986',
+        'whatsapp' => '254713716986',
+        'phone1' => '+254 713 716 986',
+        'phone2' => '',
         'email' => 'info@skytydessafaris.com',
         'address' => 'Mobil Plaza, Muthaiga, Nairobi, Kenya',
         'postal' => 'P.O. Box 64364 – 00620',
