@@ -12,6 +12,8 @@ if (!hash_equals(cron_key(), (string) ($_GET['key'] ?? '')) || !throttle('cron:'
     http_response_code(404);
     exit("Not found\n");
 }
+$nl = nl_tick(true);
+if ($nl) echo "Newsletter: {$nl['sent']} sent, {$nl['failed']} failed, {$nl['left']} left\n";
 if (!backup_due()) exit("OK — no backup due yet\n");
 $GLOBALS['AUDIT_AS_SYSTEM'] = true;
 $r = backup_now('auto');

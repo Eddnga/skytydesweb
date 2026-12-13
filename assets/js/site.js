@@ -22,6 +22,15 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   window.addEventListener('resize', function () { if (window.innerWidth > 900) setMenu(false); });
 
+  // newsletter form: proves a real browser filled it in (bots posting directly skip this)
+  $$('.join-form').forEach(function (f) {
+    var mark = function () {
+      var ts = f.querySelector('[name=ts]'), js = f.querySelector('[data-human]');
+      if (ts && js) js.value = 'ok-' + ts.value.slice(0, 10);
+    };
+    ['focusin', 'input', 'pointerdown', 'keydown'].forEach(function (ev) { f.addEventListener(ev, mark, { once: true }); });
+  });
+
   // gallery strip: endless auto-scroll
   $$('.strip').forEach(function (strip) {
     var items = $$('a', strip);

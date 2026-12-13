@@ -5,7 +5,7 @@ $me = require_role('admin');
 
 // ---------- how each action reads ----------
 $entities = [
-    'tours' => ['tour', 'title'], 'destinations' => ['destination', 'name'], 'posts' => ['blog post', 'title'],
+    'tours' => ['tour', 'title'], 'campaigns' => ['newsletter', 'subject'], 'subscribers' => ['subscribers', ''], 'destinations' => ['destination', 'name'], 'posts' => ['blog post', 'title'],
     'services' => ['service', 'title'], 'faqs' => ['FAQ', 'question'], 'offers' => ['offer', 'title'],
     'team' => ['host', 'name'], 'gallery' => ['photo', 'caption'], 'hero_slides' => ['hero slide', 'title'],
     'documents' => ['document', 'title'], 'reviews' => ['review', 'name'], 'users' => ['user', 'name'], 'user' => ['user', 'name'],
@@ -20,7 +20,7 @@ $verbs = [
     'review_add' => 'Added', 'review_approve' => 'Approved', 'review_reject' => 'Rejected', 'review_pending' => 'Moved to pending', 'review_delete' => 'Deleted', 'review_save' => 'Edited',
     'lead_status' => 'Updated status of', 'lead_delete' => 'Deleted', 'lead_purge' => 'Cleared old leads',
     'user_create' => 'Added', 'user_toggle' => 'Enabled / disabled', 'user_role' => 'Changed the role of', 'user_reset' => 'Reset the password of', 'user_delete' => 'Deleted',
-    'visitor_review' => 'Visitor wrote a review', 'visitor_subscribe' => 'Visitor joined the newsletter', 'visitor_lead' => 'Visitor opened WhatsApp about', 'visitor_document' => 'Visitor opened',
+    'visitor_review' => 'Visitor wrote a review', 'visitor_subscribe' => 'Visitor signed up for the newsletter', 'visitor_confirm' => 'Visitor confirmed their subscription', 'visitor_unsubscribe' => 'Visitor unsubscribed', 'newsletter_sent' => 'Finished sending newsletter', 'send' => 'Sent', 'visitor_lead' => 'Visitor opened WhatsApp about', 'visitor_document' => 'Visitor opened',
     'db_backup' => 'Downloaded a database backup', 'db_optimize' => 'Optimised the database', 'db_migrate' => 'Ran database updates', 'db_purge' => 'Cleared old data',
     'section_create' => 'Created content section', 'section_update' => 'Changed content section', 'section_delete' => 'Deleted content section',
     'user_temp_pw' => 'Set a temporary password for', 'user_send_reset' => 'Emailed a password reset link to', 'user_send_invite' => 'Re-sent the invite to', 'user_get_link' => 'Made a password link for',
@@ -61,8 +61,8 @@ function describe(array $a, array $entities, array $verbs): array
     if (!empty($d['via'])) $extra[] = 'from a ' . $d['via'] . ' button';
     if (!empty($d['rating'])) $extra[] = $d['rating'];
     if (!empty($d['note'])) $extra[] = $d['note'];
-    if (in_array($a['action'], ['login', 'logout', 'password_change', 'lead_purge', 'login_failed', 'login_locked', 'session_expired', 'session_blocked', 'csrf_blocked', 'visitor_subscribe', 'db_backup', 'db_optimize', 'db_migrate', 'db_purge', 'pretty_check', 'geo_lookup', 'backup_made', 'backup_failed', 'backup_files', 'session_ended', 'reset_link_bad'], true)) {
-        return [$verb, $a['action'] === 'visitor_subscribe' ? (string) ($d['name'] ?? '') : '', implode(' · ', $extra)];
+    if (in_array($a['action'], ['login', 'logout', 'password_change', 'lead_purge', 'login_failed', 'login_locked', 'session_expired', 'session_blocked', 'csrf_blocked', 'visitor_subscribe', 'visitor_confirm', 'visitor_unsubscribe', 'db_backup', 'db_optimize', 'db_migrate', 'db_purge', 'pretty_check', 'geo_lookup', 'backup_made', 'backup_failed', 'backup_files', 'session_ended', 'reset_link_bad'], true)) {
+        return [$verb, in_array($a['action'], ['visitor_subscribe', 'visitor_confirm', 'visitor_unsubscribe'], true) ? (string) ($d['name'] ?? '') : '', implode(' · ', $extra)];
     }
     [$label, $col] = $entities[$a['entity']] ?? [str_replace('_', ' ', (string) $a['entity']), ''];
     if (!empty($d['type'])) $label = $d['type'];

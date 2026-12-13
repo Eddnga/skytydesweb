@@ -80,9 +80,10 @@ function admin_header(string $title, string $active = ''): void
     $nav = array_merge($nav, [
         ['reviews.php', 'Reviews', 'quote', 'reviews', $pending],
         ['leads.php', 'WhatsApp leads', 'chat', 'leads', $newLeads],
-        ['subscribers.php', 'Subscribers', 'mail', 'subscribers', (int) val('SELECT COUNT(*) FROM subscribers WHERE created_at >= ?', [date('Y-m-d H:i:s', time() - 7 * 86400)])],
-        ['email.php', 'Emails', 'send', 'email'],
+        ['subscribers.php', 'Subscribers', 'mail', 'subscribers', (int) val("SELECT COUNT(*) FROM subscribers WHERE status = 'confirmed' AND confirmed_at >= ?", [date('Y-m-d H:i:s', time() - 7 * 86400)])],
     ]);
+    if (is_admin($u)) $nav[] = ['newsletter.php', 'Newsletters', 'send', 'newsletter'];
+    $nav[] = ['email.php', 'Emails', 'send', 'email'];
     if (is_admin($u)) {
         $openInv = 0;
         try { $openInv = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN ('enquiry','quoted')"); } catch (Throwable $e) {}

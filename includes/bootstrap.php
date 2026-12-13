@@ -89,5 +89,7 @@ require __DIR__ . '/billing.php';
 require __DIR__ . '/migrate.php';
 require __DIR__ . '/backup.php';
 require __DIR__ . '/tech.php';
+require __DIR__ . '/newsletter.php';
 maybe_migrate();
 maybe_auto_backup();
+nl_maybe_background();

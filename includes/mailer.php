@@ -199,9 +199,25 @@ function after_response(callable $fn): void
 function email_templates(): array
 {
     return [
+        'confirm' => [
+            'label' => 'Confirm subscription email',
+            'when' => 'Sent when someone enters their email in the newsletter box. They only join (and get the welcome email) after tapping the button — this keeps bots and typos off your list.',
+            'switch' => '',
+            'placeholders' => ['{first_name}', '{name}', '{email}'],
+            'defaults' => [
+                'subject' => 'Please confirm your SkyTydes Safaris subscription',
+                'preheader' => 'One tap and you are on the list.',
+                'heading' => 'Almost there, {first_name}',
+                'body' => "<p>Thanks for signing up to hear from SkyTydes Safaris. Please tap the button below to confirm it's really you — then we'll send you new trips, special offers and travel tips from across Kenya.</p>",
+                'contacts' => '',
+                'wa_text' => '',
+                'cta_label' => '',
+                'signoff' => "Warm regards,\nThe SkyTydes Safaris team",
+            ],
+        ],
         'welcome' => [
             'label' => 'Welcome email',
-            'when' => 'Sent automatically when someone joins the newsletter on the website.',
+            'when' => 'Sent automatically when someone confirms their newsletter subscription.',
             'switch' => 'Send this email to new subscribers',
             'placeholders' => ['{first_name}', '{name}', '{email}'],
             'defaults' => [
@@ -304,6 +320,7 @@ function tpl(string $t, string $k): string
 }
 function tpl_enabled(string $t): bool
 {
+    if ($t === 'confirm') return true; // without it nobody could join
     return setting($t . '_enabled') !== '0';
 }
 // kept for older code paths
@@ -321,18 +338,20 @@ function fill_placeholders(string $s, array $vars, bool $html): string
  * Builds one email. $extra holds anything beyond name/email (e.g. item, travel_date).
  * Returns [subject, html, text].
  */
-function render_email(string $t, string $email, ?string $name = null, array $extra = []): array
+function render_email(string $t, string $email, ?string $name = null, array $extra = [], array $over = []): array
 {
+    // $over: wording that replaces the saved template (newsletters supply their own)
+    $T = fn(string $f) => array_key_exists($f, $over) ? (string) $over[$f] : tpl($t, $f);
     $name = trim((string) $name);
     $vars = ['name' => $name ?: 'there', 'first_name' => $name ? explode(' ', $name)[0] : 'there', 'email' => $email]
         + array_map(fn($v) => (string) $v, $extra)
         + ['item' => 'your trip', 'travel_date' => '', 'travellers' => '', 'number' => '', 'total' => '', 'guest' => ''];
     if ($vars['item'] === '') $vars['item'] = 'your trip';
-    $subject = trim(fill_placeholders(tpl($t, 'subject'), $vars, false));
-    $pre = fill_placeholders(tpl($t, 'preheader'), $vars, true);
-    $heading = fill_placeholders(tpl($t, 'heading'), $vars, true);
-    $body = fill_placeholders(sanitize_html(md(tpl($t, 'body'))), $vars, true);
-    $waText = fill_placeholders(tpl($t, 'wa_text'), $vars, false);
+    $subject = trim(fill_placeholders($T('subject'), $vars, false));
+    $pre = fill_placeholders($T('preheader'), $vars, true);
+    $heading = fill_placeholders($T('heading'), $vars, true);
+    $body = fill_placeholders(sanitize_html(md($T('body'))), $vars, true);
+    $waText = fill_placeholders($T('wa_text'), $vars, false);
 
     // the visitor's request, shown as a neat summary (booking request email only)
     $summary = '';
@@ -353,7 +372,7 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
     }
 
     $buttons = '';
-    foreach (lines(tpl($t, 'contacts')) as $line) {
+    foreach (lines($T('contacts')) as $line) {
         [$label, $num] = array_pad(array_map('trim', explode('|', $line, 2)), 2, '');
         $digits = preg_replace('/\D+/', '', $num);
         if ($digits === '') continue;
@@ -362,18 +381,23 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
         $buttons .= '<tr><td style="padding:0 0 10px"><a href="' . h($href) . '" style="display:block;background:#0C7A43;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-align:center;padding:14px 18px;border-radius:10px">'
             . '&#128172;&nbsp; ' . h($label ?: 'Chat on WhatsApp') . '</a><div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6B776F;text-align:center;padding-top:5px">' . h($num) . '</div></td></tr>';
     }
-    $signoff = nl2br(h(fill_placeholders(tpl($t, 'signoff'), $vars, false)));
+    $signoff = nl2br(h(fill_placeholders($T('signoff'), $vars, false)));
     $logo = abs_url('assets/img/email-logo.png');
     $tours = abs_url('tours.php') . '?utm_source=email&utm_medium=' . $t;
     $site = abs_url('');
     $addr = h(setting('address') ?: 'Mobil Plaza, Muthaiga, Nairobi, Kenya');
-    $cta = h(tpl($t, 'cta_label'));
+    $cta = h($T('cta_label'));
     $socials = [];
     foreach (['social_instagram' => 'Instagram', 'social_facebook' => 'Facebook', 'social_tiktok' => 'TikTok', 'social_youtube' => 'YouTube'] as $k => $n) if (setting($k)) $socials[] = '<a href="' . h(setting($k)) . '" style="color:#023F0A">' . $n . '</a>';
     $socialRow = $socials ? '<p style="margin:0 0 10px">' . implode(' &nbsp;·&nbsp; ', $socials) . '</p>' : '';
-    $why = $t === 'welcome'
+    $image = '';
+    if (!empty($extra['image_url']) && preg_match('#^https?://#', (string) $extra['image_url'])) {
+        $image = '<tr><td style="padding:0;font-size:0;line-height:0"><img src="' . h((string) $extra['image_url']) . '" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>';
+    }
+    $why = in_array($t, ['welcome', 'newsletter'], true)
         ? 'You\'re receiving this because you joined our newsletter at <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. <a href="' . h(unsubscribe_url($email)) . '" style="color:#6B776F">Unsubscribe</a>'
-        : ($t === 'enquiry' ? 'You\'re receiving this because you sent a trip request on <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. This is a one-off email, not a newsletter.' : 'You\'re receiving this about your booking with <a href="' . $site . '" style="color:#023F0A">SkyTydes Safaris</a>.');
+        : ($t === 'confirm' ? 'You\'re receiving this because someone entered this address in the newsletter box on <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. If it wasn\'t you, ignore this email — you won\'t hear from us again.'
+        : ($t === 'enquiry' ? 'You\'re receiving this because you sent a trip request on <a href="' . $site . '" style="color:#023F0A">skytydessafaris.com</a>. This is a one-off email, not a newsletter.' : 'You\'re receiving this about your booking with <a href="' . $site . '" style="color:#023F0A">SkyTydes Safaris</a>.'));
     $primary = '';
     if (!empty($extra['button_url']) && preg_match('#^https?://#', (string) $extra['button_url'])) {
         $primary = '<tr><td align="center" style="padding:8px 36px 18px"><a href="' . h((string) $extra['button_url']) . '" style="display:inline-block;background:#023F0A;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;padding:15px 30px;border-radius:999px">' . h((string) ($extra['button_label'] ?? 'View document')) . ' &rarr;</a></td></tr>';
@@ -391,6 +415,7 @@ function render_email(string $t, string $email, ?string $name = null, array $ext
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">
   <tr><td align="center" style="background:#023F0A;padding:30px 24px 26px"><a href="{$site}"><img src="{$logo}" width="180" alt="SkyTydes Safaris" style="display:block;width:180px;max-width:60%;height:auto;border:0"></a></td></tr>
   <tr><td style="height:4px;background:#ECA403;font-size:0;line-height:0">&nbsp;</td></tr>
+  {$image}
   <tr><td style="padding:34px 36px 8px;font-family:Arial,Helvetica,sans-serif;color:#1B241D">
     <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.2;color:#023F0A">{$heading}</h1>
     <div style="font-size:16px;line-height:1.65;color:#33403A">{$body}</div>
@@ -427,14 +452,14 @@ function sample_enquiry(): array
  * Limits for emails that visitors can trigger, so nobody can use the website to
  * flood someone's inbox: per address per day, and an overall hourly cap.
  */
-const MAIL_PER_ADDRESS = ['welcome' => 1, 'enquiry' => 3]; // per 24 hours
+const MAIL_PER_ADDRESS = ['welcome' => 1, 'enquiry' => 3, 'confirm' => 1]; // per 24 hours
 const MAIL_VISITOR_HOURLY_CAP = 60;
 
 function mail_allowed(string $email, string $template): bool
 {
     $day = date('Y-m-d H:i:s', time() - 86400);
     $mine = (int) val("SELECT COUNT(*) FROM email_log WHERE to_email = ? AND template = ? AND status = 'sent' AND created_at >= ?", [$email, $template, $day]);
-    $hour = (int) val("SELECT COUNT(*) FROM email_log WHERE template IN ('welcome', 'enquiry') AND status = 'sent' AND created_at >= ?", [date('Y-m-d H:i:s', time() - 3600)]);
+    $hour = (int) val("SELECT COUNT(*) FROM email_log WHERE template IN ('welcome', 'enquiry', 'confirm') AND status = 'sent' AND created_at >= ?", [date('Y-m-d H:i:s', time() - 3600)]);
     $why = null;
     if ($mine >= (MAIL_PER_ADDRESS[$template] ?? 1)) $why = 'Limit reached for this address today';
     elseif ($hour >= MAIL_VISITOR_HOURLY_CAP) $why = 'Hourly sending limit reached';

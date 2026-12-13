@@ -5,7 +5,7 @@ $me = require_role('admin');
 $TPLS = email_templates();
 $T = array_key_exists(input('t'), $TPLS) ? input('t') : 'welcome';
 $self = 'admin/email.php?t=' . $T;
-$render = fn(string $to, string $name) => render_email($T, $to, $name, $T === 'enquiry' ? sample_enquiry() : (in_array($T, ['quote_send', 'invoice_send', 'receipt_send', 'voucher_send'], true) ? ['number' => ['quote_send' => 'Q', 'invoice_send' => 'INV', 'receipt_send' => 'R', 'voucher_send' => 'V'][$T] . '-' . date('Y') . '-0001', 'item' => '5-day Mara & Naivasha safari', 'total' => $T === 'receipt_send' ? 'USD 1,275.00' : 'USD 4,250.00', 'guest' => 'Anna Schmidt', 'button_url' => abs_url(''), 'button_label' => ['quote_send' => 'View your quotation', 'invoice_send' => 'View your invoice', 'receipt_send' => 'View your receipt', 'voucher_send' => 'View your voucher'][$T]] : []));
+$render = fn(string $to, string $name) => render_email($T, $to, $name, $T === 'confirm' ? ['button_url' => abs_url('confirm.php'), 'button_label' => 'Yes, sign me up'] : ($T === 'enquiry' ? sample_enquiry() : (in_array($T, ['quote_send', 'invoice_send', 'receipt_send', 'voucher_send'], true) ? ['number' => ['quote_send' => 'Q', 'invoice_send' => 'INV', 'receipt_send' => 'R', 'voucher_send' => 'V'][$T] . '-' . date('Y') . '-0001', 'item' => '5-day Mara & Naivasha safari', 'total' => $T === 'receipt_send' ? 'USD 1,275.00' : 'USD 4,250.00', 'guest' => 'Anna Schmidt', 'button_url' => abs_url(''), 'button_label' => ['quote_send' => 'View your quotation', 'invoice_send' => 'View your invoice', 'receipt_send' => 'View your receipt', 'voucher_send' => 'View your voucher'][$T]] : [])));
 
 // ---------- preview of the welcome email (opens in a new tab) ----------
 if (input('preview') === '1') {
@@ -47,7 +47,7 @@ if (is_post()) {
     }
 
     if ($do === 'catchup') {
-        $todo = rows('SELECT email, name FROM subscribers WHERE welcomed_at IS NULL ORDER BY id LIMIT 40');
+        $todo = rows('SELECT email, name FROM subscribers WHERE welcomed_at IS NULL AND status = \'confirmed\' ORDER BY id LIMIT 40');
         $ok = 0; $bad = 0;
         @set_time_limit(180);
         foreach ($todo as $s) {
@@ -64,7 +64,7 @@ if (is_post()) {
 }
 
 $ready = mail_ready();
-$pending = (int) val('SELECT COUNT(*) FROM subscribers WHERE welcomed_at IS NULL');
+$pending = (int) val('SELECT COUNT(*) FROM subscribers WHERE welcomed_at IS NULL AND status = \'confirmed\'');
 $sent30 = (int) val("SELECT COUNT(*) FROM email_log WHERE status = 'sent' AND created_at >= ?", [date('Y-m-d H:i:s', time() - 30 * 86400)]);
 $failed30 = (int) val("SELECT COUNT(*) FROM email_log WHERE status = 'failed' AND created_at >= ?", [date('Y-m-d H:i:s', time() - 30 * 86400)]);
 $log = rows('SELECT * FROM email_log ORDER BY id DESC LIMIT 40');
@@ -86,7 +86,7 @@ admin_header('Emails', 'email');
   <p class="muted small"><?= h($TPLS[$T]['when']) ?> You can use <?= implode(', ', array_map(fn($p) => '<code>' . h($p) . '</code>', $TPLS[$T]['placeholders'])) ?> anywhere below — they're filled in for each person ("there" when no name was given).</p>
   <form method="post" class="form" action="<?= url($self) ?>">
     <?= csrf_field() ?><input type="hidden" name="do" value="template">
-    <label class="check"><input type="checkbox" name="f_enabled" value="1" <?= tpl_enabled($T) ? 'checked' : '' ?>> <?= h($TPLS[$T]['switch']) ?></label>
+    <?php if ($TPLS[$T]['switch'] !== ''): ?><label class="check"><input type="checkbox" name="f_enabled" value="1" <?= tpl_enabled($T) ? 'checked' : '' ?>> <?= h($TPLS[$T]['switch']) ?></label><?php else: ?><input type="hidden" name="f_enabled" value="1"><?php endif; ?>
     <label>Subject line<input name="f_subject" value="<?= h($v('subject')) ?>" maxlength="200" required></label>
     <label>Preview text <span class="opt">(the grey line inboxes show after the subject)</span><input name="f_preheader" value="<?= h($v('preheader')) ?>" maxlength="200"></label>
     <label>Heading<input name="f_heading" value="<?= h($v('heading')) ?>" maxlength="160"></label>

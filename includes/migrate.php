@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const DB_VERSION = 11;
+const DB_VERSION = 12;
 
 /** Tables added in version 2 (offers, hosts, newsletter). */
 function schema_v2(): array
@@ -272,6 +272,7 @@ function maybe_migrate(): void
         if ($v < 9) upgrade_v9();
         if ($v < 10) upgrade_v10();
         if ($v < 11) upgrade_v11();
+        if ($v < 12) upgrade_v12();
         set_setting('db_version', (string) DB_VERSION);
     } catch (Throwable $e) {
         error_log('migration failed: ' . $e->getMessage());
@@ -339,4 +340,57 @@ function upgrade_v11(): void
     }
     // the second phone was the one that's now the only number
     if (setting('phone1') === setting('phone2')) set_setting('phone2', '');
+}
+
+/** Version 12: confirmed (double opt-in) subscribers, bot checks, newsletters. */
+function upgrade_v12(): void
+{
+    foreach ([
+        "status VARCHAR(12) NOT NULL DEFAULT 'pending'",
+        'confirmed_at DATETIME NULL',
+        'confirm_sent_at DATETIME NULL',
+        'welcomed_at DATETIME NULL',
+        'secs SMALLINT NULL',          // seconds between page load and sign-up (bots are instant)
+        'source VARCHAR(20) NULL',
+    ] as $col) {
+        try { db()->exec('ALTER TABLE subscribers ADD COLUMN ' . $col); } catch (Throwable $e) { /* already there */ }
+    }
+    $sqlite = ($GLOBALS['CONFIG']['db']['driver'] ?? 'mysql') === 'sqlite';
+    $auto = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
+    $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    db()->exec("CREATE TABLE IF NOT EXISTS campaigns (
+        id $auto,
+        subject VARCHAR(200) NOT NULL,
+        preheader VARCHAR(200) NULL,
+        heading VARCHAR(200) NULL,
+        body TEXT NULL,
+        image VARCHAR(255) NULL,
+        button_label VARCHAR(80) NULL,
+        button_url VARCHAR(500) NULL,
+        status VARCHAR(12) NOT NULL DEFAULT 'draft',
+        total INT NOT NULL DEFAULT 0,
+        sent INT NOT NULL DEFAULT 0,
+        failed INT NOT NULL DEFAULT 0,
+        created_by INT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NULL,
+        started_at DATETIME NULL,
+        finished_at DATETIME NULL
+    )$tail");
+    db()->exec("CREATE TABLE IF NOT EXISTS campaign_sends (
+        id $auto,
+        campaign_id INT NOT NULL,
+        email VARCHAR(190) NOT NULL,
+        name VARCHAR(120) NULL,
+        status VARCHAR(10) NOT NULL DEFAULT 'queued',
+        error VARCHAR(255) NULL,
+        sent_at DATETIME NULL
+    )$tail");
+    try { db()->exec('CREATE UNIQUE INDEX campaign_sends_uniq ON campaign_sends (campaign_id, email)'); } catch (Throwable $e) {}
+    try { db()->exec('CREATE INDEX campaign_sends_q ON campaign_sends (campaign_id, status)'); } catch (Throwable $e) {}
+    // Everyone who joined before double opt-in existed has never confirmed: they start as "pending".
+    // The admin can delete the likely bots and confirm (or ask to confirm) the rest.
+    try { db()->exec("UPDATE subscribers SET status = 'pending' WHERE status IS NULL OR status = ''"); } catch (Throwable $e) {}
+    // marked "legacy" so they don't expire by themselves: the admin decides (remove bots / ask to confirm)
+    try { db()->exec("UPDATE subscribers SET source = 'legacy' WHERE source IS NULL"); } catch (Throwable $e) {}
 }

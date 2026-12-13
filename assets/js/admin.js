@@ -3,6 +3,24 @@
   document.querySelectorAll('form[data-confirm]').forEach(function (f) {
     f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
+  document.querySelectorAll('button[data-confirm]').forEach(function (b) {
+    b.addEventListener('click', function (e) { if (!confirm(b.dataset.confirm)) e.preventDefault(); });
+  });
+  // "select all" checkboxes: <input type=checkbox data-check-all="name">
+  document.querySelectorAll('input[data-check-all]').forEach(function (all) {
+    var boxes = function () { return document.querySelectorAll('input[type=checkbox][name="' + all.dataset.checkAll + '"]'); };
+    var sync = function () {
+      var n = 0; boxes().forEach(function (b) { if (b.checked) n++; });
+      document.querySelectorAll('[data-count-for="' + all.dataset.checkAll + '"]').forEach(function (el) { el.textContent = n; });
+      document.querySelectorAll('[data-needs="' + all.dataset.checkAll + '"]').forEach(function (el) { el.disabled = n === 0; });
+    };
+    all.addEventListener('change', function () { boxes().forEach(function (b) { b.checked = all.checked; }); sync(); });
+    boxes().forEach(function (b) { b.addEventListener('change', sync); });
+    sync();
+  });
+  // newsletter page: keep the progress moving while it is open
+  var prog = document.querySelector('[data-nl-progress]');
+  if (prog) setTimeout(function () { location.reload(); }, 60000);
   // selects that save on change
   document.querySelectorAll('select[data-autosubmit]').forEach(function (s) {
     s.addEventListener('change', function () { s.form.submit(); });
